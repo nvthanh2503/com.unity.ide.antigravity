@@ -2,13 +2,13 @@
   "name": "com.unity.ide.antigravity",
   "displayName": "Antigravity Editor",
   "description": "Antigravity editor integration for supporting Antigravity as code editor for unity. Adds support for generating csproj files for intellisense purposes, auto discovery of installations, etc.",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "unity": "2019.4",
   "unityRelease": "25f1",
   "dependencies": {
     "com.unity.test-framework": "1.1.9"
   },
   "_upm": {
-    "changelog": "Integration:\n\n- Reuse the existing Antigravity window when opening scripts from Unity to preserve fullscreen/window state.\n- Update documentation to use Antigravity naming."
+    "changelog": "Features:\n\n- Automatically provision default .agent Rules and 49 Studio Skills into the Unity project root.\n- Added Unity menu items under Tools -> Antigravity to install, update, force re-install, or open .agent folder."
   }
 }

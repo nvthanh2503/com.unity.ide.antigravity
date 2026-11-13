@@ -14,7 +14,7 @@ Package Antigravity có thể **cùng tồn tại** với package Windsurf (`com
 2. Vào **Window** → **Package Manager**
 3. Click nút **"+"** ở góc trên bên trái
 4. Chọn **"Add package from git URL..."**
-5. Nhập URL: `https://github.com/tndh/com.unity.ide.antigravity.git`
+5. Nhập URL: `https://github.com/nvthanh2503/com.unity.ide.antigravity.git`
 6. Click **"Add"**
 7. Đợi Unity tải và cài đặt package
 

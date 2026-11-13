@@ -16,7 +16,7 @@ Package Antigravity (`com.unity.ide.antigravity`) được thiết kế để **
 1. Mở Unity Editor
 2. Vào **Window** → **Package Manager**
 3. Click **"+"** → **"Add package from git URL..."**
-4. Nhập: `https://github.com/tndh/com.unity.ide.antigravity.git`
+4. Nhập: `https://github.com/nvthanh2503/com.unity.ide.antigravity.git`
 5. Click **"Add"**
 
 ### Bước 2: Chọn editor mặc định

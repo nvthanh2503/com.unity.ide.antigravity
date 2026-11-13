@@ -1,5 +1,18 @@
 # Code Editor Package for Antigravity
 
+## [1.1.0] - 2026-11-13
+
+Features:
+
+- Automatically provision default `.agent/` Rules and 49 Universal Unity Studio Skills directly into `<ProjectRoot>/.agent/` on Unity startup / domain reload.
+- Clean universal templates: Excludes game-specific art rules or arbitrary image constraints, ensuring compatibility with all game genres.
+- Safe non-destructive installation: Never overwrites existing user modifications, only copies missing rules and skills.
+- Added Unity Editor Menu Items under `Tools -> Antigravity`:
+  - `Install or Update Default Rules & Skills`
+  - `Force Re-install All Rules & Skills (Overwrite)`
+  - `Open .agent Folder`
+  - `Toggle Auto-Provision on Project Open`
+
 ## [1.0.1] - 2026-04-25
 
 Integration:
