@@ -1,5 +1,18 @@
 # Code Editor Package for Antigravity
 
+## [1.2.0] - 2026-12-04
+
+Features:
+
+- Expanded default `.agent/` Studio bundle from 49 to **53 Universal Unity Studio Skills**, adding:
+  - `unity-dtn-framework-and-performance` (Canonical DTN Framework V2 inheritance & performance optimization playbook)
+  - `unity-ads-iap-firebase-tracking` (Gley + AdMob + UMP, `DTNInternetChecker`, `DTNInAppManagement`, Firebase Analytics/Remote Config/Crashlytics/ILRD & D0 Direct-Play Loading View)
+  - `unity-asset-encryption` (On-Demand Level JSON & Spine 2D `AES-256-CBC + GZip` vault; plain JSON remains default during normal development)
+  - `xapk-to-unity-production` (End-to-end A–Z Clean-Room XAPK/APK $\rightarrow$ Unity URP + DTN V2 production rebuild pipeline)
+- Upgraded `unity-csharp.md`, `UNITY_DTN_AND_PERFORMANCE_RULES.md`, and `STUDIO_GOVERNANCE_RULES.md`:
+  - Enforced Sub-Managements as direct Child GameObjects of `[Prefix]GameController` and expanded Universal Coordinator Tree with Anti-God-Class & `partial class` decomposition.
+  - Enforced Scene naming convention (`<GameName><Role>Scene.unity`), 100% `TextMeshPro` (`TextMeshProUGUI` / `TextMeshPro`), `DTNUIManagerV2` (`Back()` / `CloseSelf()` / `ViewInfoSystem.asset` Auto-Sync), and Rule P8 (`Zero Runtime Find*`).
+
 ## [1.1.0] - 2026-11-13
 
 Features:

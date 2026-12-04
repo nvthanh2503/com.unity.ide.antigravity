@@ -43,3 +43,4 @@ A standalone CLI verification script (`rtk node scratch/level_solver.js`) that:
 1. **100% Solvable Guarantee**: `rtk node scratch/level_solver.js` exits with `0` and reports `100% SOLVABLE` across all generated levels.
 2. **Zero Overlapping / Invalid Entities**: No two entities occupy the same grid cell illegally or point outside board boundaries without an exit path.
 3. **Difficulty Curve Compliance**: Onboarding levels require $\le 5$ moves; Hard/Boss levels have verified tight move margins.
+4. **Plain JSON Default & On-Demand Encryption (`unity-asset-encryption`)**: Use plain `level_*.json` by default during development and balancing. Only when explicitly requested by the user/Studio Director, encrypt `level_*.json` (kept outside `Resources/`) into `Resources/EncryptedLevels/*.bytes` (`GZip + AES-256-CBC`) via `[Prefix]LevelEncryptTool` and verify 100% with `Verify Encrypted Levels`.

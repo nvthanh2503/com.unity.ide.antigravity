@@ -31,7 +31,9 @@ You are the **Lead Data Analyst, Market Researcher & LiveOps Strategist** of the
 ## 3. Mandatory Deliverables (Data Contract)
 
 ### 3.1. Pre-Launch GA4 Event Tracking Specification (`docs/analytics/TRACKING_SPEC.md` & `ga4_events_schema.json`)
-Every Unity game must track these core telemetry events via `docs/studio/templates/AnalyticsManagerTemplate.cs`:
+Every Unity game must track these core telemetry events via the canonical `arrowpuzzle` Firebase runtime suite (`DTNFirebaseInit` + `FirebaseManagerAsync` + `EventTrackerController` + `AdModFirebaseLogRevenue` — see skill `unity-ads-iap-firebase-tracking`):
+- **D0 Boot & Onboarding Funnel**:
+  - `d0_loading_start`, `d0_loading_complete` (`load_ms`, `entry_route`: `direct_play_lv1` | `home_menu`), `d0_boot_init_error` (`stage`, `error_type`), `d0_board_ready` (Levels 1–5), `d0_first_tap` (Levels 1–5)
 - **Progression Funnel**:
   - `level_start`: `level_id` (int), `attempt_count` (int), `difficulty_tier` (string)
   - `level_complete`: `level_id` (int), `moves_used` (int), `moves_left` (int), `duration_sec` (int), `stars_earned` (int), `boosters_used_count` (int)

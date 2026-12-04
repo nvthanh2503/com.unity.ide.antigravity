@@ -88,26 +88,89 @@ Nếu một tác vụ trượt QA nội bộ quá **3 lần liên tiếp** hoặ
 
 ## 6. Chuẩn Kiến Trúc C# Toàn Dự Án (Canonical Studio Game Architecture Tree)
 
-Mọi dự án Unity được AI Studio phát triển phải tuân thủ nghiêm ngặt mô hình cây điều phối chuẩn với tiền tố `[Prefix]` của tên game:
+Mọi dự án Unity được AI Studio phát triển phải tuân thủ nghiêm ngặt mô hình cây điều phối chuẩn với tiền tố `[Prefix]` của tên game.
+
+> **Quy tắc bắt buộc về Hierarchy:** Toàn bộ các Sub-Managements (`GameStateManagement`, `CameraManagement`, `LevelManagement`, `BoardManagement`, `PlayerManagement`, `<MetaFeature>Management`, `BoosterManagement`, `SoundManagement`, `EffectManagement`...) **BẮT BUỘC là GameObject con (Child Objects: `transform.parent == GameController.transform`)** trực tiếp nằm dưới Root GameObject `[Prefix]GameController`. Tuyệt đối không để các Sub-Managements trôi nổi ở Scene Root level.
+>
+> **Quy tắc bắt buộc Tách biệt World-Space Gameplay vs. UI Canvas (`CẤM viết Gameplay trên UI`):**
+> - **Mặc định TUYỆT ĐỐI KHÔNG viết Gameplay trên UI Canvas (`RectTransform` / `UnityEngine.UI.Image`).** Toàn bộ bàn chơi, cột/ô, vật phẩm, nhân vật phải dựng trong **World-Space 2D/3D (`Transform` + `SpriteRenderer` / `MeshRenderer` + `Collider2D` / `Collider`, `sortingOrder <= 50`)** nằm dưới `[Prefix]BoardManagement`.
+> - Hệ thống `RootCanvas` (`sortingOrder >= 100`, `[Prefix]Window : DTNWindow`) chỉ chứa thuần **HUD (`[Prefix]InGameView`)** và **Popups**. Khi rebuild 1:1 từ APK có gameplay viết trên UI, Agent bắt buộc tự động chuyển đổi phần gameplay sang World-Space 2D/3D dưới `[Prefix]BoardManagement` mà vẫn giữ khớp 1:1 góc nhìn Camera.
 
 ```
-[Prefix]GameController (Root Singleton Điều phối toàn dự án)
- ├── [Prefix]GameStateManagement (Quản lý FSM: Loading, Home/Lobby, InGame, Meta/Sandbox, Paused, GameOver)
- ├── [Prefix]CameraManagement (Góc nhìn Puzzle Isometric / Ortho ↔️ 3D Perspective / Orbit, Screen Shake)
- ├── [Prefix]LevelManagement (Nạp Level JSON/ScriptableObject, theo dõi tiến độ, kiểm tra Win/Lose condition)
- ├── [Prefix]BoardManagement (Core Board / Ma trận lưới / Voxel / Entity, culling, pathfinding, BFS sụp đổ/match)
- ├── [Prefix]PlayerManagement (Quản lý người chơi, khay chứa, đơn vị thao tác, slot multi-player)
- │        ├── Player 1
- │        └── Player 2,...
- ├── [Prefix]<MetaFeature>Management (Meta gameplay: Đảo Sandbox, Nuôi pet, Nhiệm vụ, Đấu trường, Wave phòng thủ)
- ├── [Prefix]BoosterManagement (Quản lý 3-5 loại Bổ trợ / Boosters trong gameplay)
- ├── [Prefix]DataConfig (Lưu trữ bền vững DTNLiveData<T> cho Level, Coins, Hearts, Inventory, Item counts)
- ├── [Prefix]SoundManagement (Quản lý SFX/BGM, pitch variation ASMR, haptics, kế thừa DTNSoundManagement)
- ├── [Prefix]EffectManagement (Object pooling hiệu ứng hạt particle, VFX khói nổ, vỡ vụn, coins bay)
- └── [Prefix]Window (Kế thừa DTNWindow quản lý toàn bộ hệ thống UI Canvas)
-      ├── [Prefix]InGameView (HUD: Level, Coins, Booster Buttons, Navigation buttons)
-      ├── [Prefix]<Feature>View (UI tính năng Meta: Xây đảo, Shop, BattlePass, Daily Reward, Spin...)
-      ├── [Prefix]ResultView (Popup Thắng / Thua, tổng kết sao & tiền thưởng)
-      ├── [Prefix]ReviveView (Popup Hồi sinh bằng tiền vàng / xem Rewarded Ads khi thua)
-      └── [Prefix]SettingView (Popup Cài đặt bật/tắt âm thanh SFX, nhạc BGM, rung Haptics)
+[Prefix]GameController (Root Singleton Điều phối toàn dự án - Root GameObject)
+ │
+ ├── [Prefix]GameStateManagement (Child GameObject - Quản lý FSM: Loading, Home/Lobby, InGame, Meta/Sandbox, Paused, GameOver)
+ │
+ ├── [Prefix]CameraManagement (Child GameObject - Góc nhìn Puzzle Isometric / Ortho ↔️ 3D Perspective / Orbit, Screen Shake)
+ │
+ ├── [Prefix]LevelManagement (Child GameObject - Điều phối vòng đời Level & kiểm tra Win/Lose condition)
+ │        ├── [Prefix]LevelDataLoader.cs (Đọc/Parse JSON, ScriptableObject, khởi tạo dữ liệu màn chơi)
+ │        └── [Prefix]LevelProgressTracker.cs (Theo dõi mục tiêu, tiến độ, phát hiện Thắng/Thua/Deadlock)
+ │
+ ├── [Prefix]BoardManagement (Child GameObject - Coordinator bàn chơi/môi trường chính)
+ │        ├── Sub-Systems / Partial Classes (Tách file theo hệ thống kỹ thuật của Board):
+ │        │    ├── [Prefix]BoardManagement.Grid.cs (hoặc [Prefix]BoardGridSystem.cs - Ma trận tọa độ, BFS/DFS, Pathfinding, Sụp đổ)
+ │        │    └── [Prefix]BoardManagement.View.cs (hoặc [Prefix]BoardBatchRenderer.cs - Gộp Mesh/Sprite, Material cache, Culling)
+ │        └── BoardEntities & Mechanics (Mỗi loại đối tượng/cơ chế trên Board BẮT BUỘC là 1 file .cs riêng):
+ │             ├── [Prefix]<Cell/Node>Entity.cs (Đơn vị ô/điểm/khối cơ bản: Tile, Voxel, Peg, Slot, Node...)
+ │             └── [Prefix]<Obstacle/Gimmick>Mechanic.cs (Mỗi loại chướng ngại vật/cơ chế đặc biệt là 1 script riêng)
+ │
+ ├── [Prefix]PlayerManagement (Child GameObject - Coordinator người chơi, tương tác & đơn vị điều khiển)
+ │        ├── Multi-Player Roots (Nếu game có nhiều người chơi hoặc phe):
+ │        │    ├── Player 1 (Child GameObject)
+ │        │    └── Player 2,...
+ │        ├── Sub-Controllers / Partial Classes (Tách file theo cụm điều khiển người chơi):
+ │        │    ├── [Prefix]InputHandler.cs (Xử lý Raycast, Tap, Drag & Drop, Swipe)
+ │        │    └── [Prefix]<Container/Holder>Controller.cs (Quản lý Khay Tray, Hàng đợi Queue, Bộ bài Deck, hoặc Đội hình tùy game)
+ │        └── PlayerUnits & Blockers (Mỗi loại đơn vị hoặc hiệu ứng khóa BẮT BUỘC là 1 file .cs riêng):
+ │             ├── [Prefix]<Unit/Actor>Controller.cs (Đơn vị thực thi: Worker, Rope, Arrow, Block, Hero, Projectile...)
+ │             └── [Prefix]<Blocker/Status>Mechanic.cs (Mỗi loại khóa/ràng buộc: Ice, Lock, Chain, Gate, BombTimer... là 1 script riêng)
+ │
+ ├── [Prefix]<MetaFeature>Management (Child GameObject - Điều phối tính năng Meta ngoài Core Gameplay)
+ │        ├── [Prefix]<Meta>System.cs (Logic xây đảo Sandbox, trang trí, nâng cấp, nhiệm vụ)
+ │        └── [Prefix]<Meta>Entity.cs (Đối tượng tương tác trong Meta: Pet, NPC, Công trình)
+ │
+ ├── [Prefix]BoosterManagement (Child GameObject - Điều phối bổ trợ; KHÔNG viết tràn logic Booster vào Board/Player)
+ │        └── [Prefix]<BoosterName>Handler.cs (Mỗi loại Booster: Hint, Undo, Shuffle, Bomb, Vacuum, ExtraSlot... là 1 class/handler riêng)
+ │
+ ├── [Prefix]DataConfig (Child GameObject hoặc Static Class - Lưu trữ bền vững DTNLiveData<T> cho Level, Coins, Hearts, Boosters)
+ │
+ ├── [Prefix]InAppManagement (Child GameObject - Kế thừa DTNInAppManagement quản lý IAP qua Resources/IapSettings.asset)
+ │
+ ├── [Prefix]AdsManagement / DTNAdAssignment (Child/Persistent GameObject - Gley + AdMob Banner, Inter, Rewarded, AppOpen + DTNInternetChecker)
+ │
+ ├── [Prefix]TrackingManagement (Child/Persistent GameObject - DTNFirebaseInit, FirebaseManagerAsync, EventTrackerController, AdModFirebaseLogRevenue)
+ │
+ ├── [Prefix]SoundManagement (Child GameObject - Quản lý SFX/BGM, pitch variation ASMR, haptics, kế thừa DTNSoundManagement)
+ │
+ ├── [Prefix]EffectManagement (Child GameObject - Object pooling hiệu ứng hạt particle, VFX khói nổ, vỡ vụn, coins bay)
+ │
+ └── [Prefix]Window (Kế thừa DTNWindow quản lý toàn bộ hệ thống UI Canvas - Gắn trên Root Canvas)
+      ├── [Prefix]LoadingView (Kế thừa DTNView - Loading SafeRun: Firebase -> Ads -> Game; First Open vào thẳng Level 1)
+      ├── [Prefix]MenuView (Kế thừa DTNTabbarView - Màn hình Home/Shop/Rank có thanh điều hướng đáy)
+      ├── [Prefix]InGameView (Kế thừa DTNView - HUD: Level, Coins, Booster Buttons)
+      ├── [Prefix]<Feature>View (Kế thừa DTNView - UI tính năng Meta: Xây đảo, Shop, BattlePass, Daily Reward, Spin, Skin...)
+      ├── [Prefix]ResultView (Kế thừa DTNView - Popup Thắng / Thua, tổng kết sao & tiền thưởng)
+      ├── [Prefix]ReviveView (Kế thừa DTNView - Popup Hồi sinh bằng tiền vàng / xem Rewarded Ads khi thua)
+      └── [Prefix]SettingView (Kế thừa DTNView - Popup Cài đặt bật/tắt âm thanh SFX, nhạc BGM, rung Haptics)
 ```
+
+> **Quy tắc Kiến trúc Module hóa & Chống "God-Class":**
+> - **Tách riêng từng Entity / Mechanic / Blocker (`1 Đối tượng = 1 File .cs`):** Tuyệt đối không viết dồn các loại chướng ngại vật, cơ chế khóa hoặc đơn vị vào chung trong 1 file `BoardManagement.cs` hay `PlayerManagement.cs`.
+> - **Sử dụng `partial class` cho các Manager lớn (Ngưỡng khuyến nghị ~300–500 dòng):** Khi `BoardManagement` hoặc `PlayerManagement` có nhiều hệ thống con vượt ngưỡng ~500–600 dòng, bắt buộc chia thành các file **`partial class`** theo nhóm chức năng (ví dụ `.Grid.cs`, `.View.cs`, `.Mechanics.cs`).
+> - **Không viết lấn sân Booster:** Logic của từng Booster phải nằm trong nhánh `BoosterManagement`.
+
+### Ví Dụ Thực Tế: Dự Án Rope Sort (Tên Scene: `RopeSort*` | Tiền Tố C#: `RS`)
+- **Scenes (`Assets/_Game/Scenes/`):** Đặt theo mẫu `<GameName><Role>Scene.unity` $\rightarrow$ **`RopeSortLoadingScene.unity`** (Index 0), **`RopeSortGameScene.unity`** (Index 1). Cấm đặt tên chung chung (`SampleScene`, `Main`, `Game`, `Loading`).
+- **`RSGameController`** (Root Singleton & Root GameObject)
+  - `RSGameStateManagement` (Child GameObject con)
+  - `RSCameraManagement` (Child GameObject con)
+  - `RSLevelManagement` (Child GameObject con) $\rightarrow$ `RSLevelDataLoader.cs`, `RSLevelProgressTracker.cs`
+  - `RSBoardManagement` (Child GameObject con) $\rightarrow$ `RSBoardManagement.Grid.cs` + `BoardEntities`: `RSPegSlotEntity.cs`, `RSLockedPegMechanic.cs`, `RSMysteryPegMechanic.cs`
+  - `RSPlayerManagement` (Child GameObject con) $\rightarrow$ `RSInputHandler.cs` + `PlayerUnits`: `RSRopeStrandController.cs`, `RSIceKnotMechanic.cs`
+  - `RSBoosterManagement` (Child GameObject con) $\rightarrow$ `RSAddPegBoosterHandler.cs`, `RSUndoBoosterHandler.cs`, `RSCutRopeBoosterHandler.cs`
+  - `RSDataConfig` (Lưu trữ bền vững DTNLiveData)
+  - `RSSoundManagement` (Child GameObject con - kế thừa DTNSoundManagement)
+  - `RSEffectManagement` (Child GameObject con - Object Pooling VFX)
+  - `RSWindow` (Kế thừa DTNWindow quản lý Canvas)
+    - `RSMenuView`, `RSInGameView`, `RSResultView`, `RSReviveView`, `RSSettingView` (Kế thừa DTNView)

@@ -10,12 +10,12 @@ Plugin tích hợp Antigravity Editor với Unity, hỗ trợ IntelliSense, debu
 - ⚙️ Tự động cấu hình workspace (`.vscode/settings.json`, `launch.json`, `extensions.json`)
 - 🔄 Đồng bộ project files khi có thay đổi
 - 🧪 Tích hợp Unity Test Framework
-- ⚡ **Tự động cài đặt Rules & 49 Skills chuyên sâu cho Antigravity AI (`.agent/`)** vào project root
+- ⚡ **Tự động cài đặt Rules & 53 Skills chuyên sâu cho Antigravity AI (`.agent/`)** vào project root
 - 🛡️ Giữ nguyên trạng thái fullscreen của Antigravity khi mở script từ Unity bằng cách tái sử dụng cửa sổ hiện tại
 
 ## Tự động cài đặt Rules & Skills cho Antigravity AI (`.agent/`)
 
-Package đi kèm bộ **Rules chuẩn và 49 Skills chuyên sâu cho Unity AI Game Studio** (Game Design, Tech Art, C# Architecture, Level Design, QA Audit, VFX Audio, Game Balancer, LiveOps, UA Marketing, Superpowers).
+Package đi kèm bộ **Rules chuẩn và 53 Skills chuyên sâu cho Unity AI Game Studio** (Game Design, Tech Art, C# Architecture, DTN Framework V2, Ads/IAP/Firebase/Tracking, On-Demand Asset Encryption, XAPK-to-Unity Production Rebuild, Level Design, QA Audit, VFX Audio, Game Balancer, LiveOps, UA Marketing, Superpowers).
 
 - ⚡ **Tự động kích hoạt khi mở Project:** Ngay khi mở Unity hoặc compile domain reload, package sẽ tự động kiểm tra và copy các Rules & Skills mặc định vào thư mục `<ProjectRoot>/.agent/` nếu chưa có.
 - 🛡️ **An toàn tuyệt đối (Không ghi đè file của bạn):** Khi phát hiện file đã tồn tại và được chỉnh sửa, package giữ nguyên 100% nội dung tùy biến của bạn, chỉ bổ sung các Rules/Skills còn thiếu.
