@@ -62,13 +62,20 @@ Every Unity game project must adopt the standard prefix `[Prefix]` based on the 
  │
  ├── [Prefix]EffectManagement (Child GameObject - Object pooling hiệu ứng hạt particle, VFX khói nổ, vỡ vụn, coins bay)
  │
+ ├── [Prefix]AdManagement (Child GameObject - Gley/AdMob Ads đọc trực tiếp [Prefix]GameController.Instance.TestMode — KHÔNG tạo biến testMode trùng ở AdManagement; gắn kèm [Prefix]UmpConsentManager chạy Google UMP Châu Âu trước Init Ads + [Prefix]AdModFirebaseLogRevenue ILRD)
+ ├── [Prefix]InAppManagement (Child GameObject - Kế thừa DTNInAppManagement quản lý SKU & Restore IAP)
+ ├── [Prefix]InternetChecker (Child GameObject - Kiểm tra mạng thông minh + Popup No-Internet)
+ ├── [Prefix]AnalyticsManager (Child GameObject - Firebase Analytics, Crashlytics, Remote Config, D0 funnel)
+ │
  └── [Prefix]Window (Kế thừa DTNWindow quản lý toàn bộ hệ thống UI Canvas - Gắn trên Root Canvas)
+      ├── [Prefix]TestHudOverlay (Child trực tiếp dưới Window — tự bật/tắt theo [Prefix]GameController.TestMode: FPS Counter zero-GC + nút Cheat "LV" chọn Level, 0 Nested Canvas)
+      ├── [Prefix]TestLevelPickerView (Kế thừa DTNView trong Resources/Views/ — Popup Cheat chọn Level 1..N, -10/-1/+1/+10, Presets, Win Now, +Coins, +Boosters)
       ├── [Prefix]MenuView (Kế thừa DTNTabbarView - Màn hình Home/Shop/Rank có thanh điều hướng đáy)
       ├── [Prefix]InGameView (Kế thừa DTNView - HUD: Level, Coins, Booster Buttons)
       ├── [Prefix]<Feature>View (Kế thừa DTNView - UI tính năng Meta: Xây đảo, Shop, BattlePass, Daily Reward, Spin, Skin...)
       ├── [Prefix]ResultView (Kế thừa DTNView - Popup Thắng / Thua, tổng kết sao & tiền thưởng)
       ├── [Prefix]ReviveView (Kế thừa DTNView - Popup Hồi sinh bằng tiền vàng / xem Rewarded Ads khi thua)
-      └── [Prefix]SettingView (Kế thừa DTNView - Popup Cài đặt bật/tắt âm thanh SFX, nhạc BGM, rung Haptics)
+      └── [Prefix]SettingView (Kế thừa DTNView - Popup Cài đặt SFX, BGM, Haptics, Ngôn ngữ, Restore IAP & nút Privacy Settings UMP tự ẩn/hiện ở EEA/UK)
 ```
 
 ### 2.1. Concrete Studio Architecture Example: Rope Sort (Prefix: `RS`)
@@ -108,13 +115,18 @@ RSGameController (Root Singleton & Root GameObject)
       └── RSSettingView (Popup Cài đặt âm thanh, rung)
 ```
 
-**C# Implementation (`RSGameController.cs`):**
+**C# Implementation (`RSGameController.cs` — Bắt buộc có sẵn `TestMode` thống nhất cho FPS + Cheat Level + Ads):**
 ```csharp
 namespace RS.Core
 {
     public class RSGameController : MonoBehaviour
     {
         public static RSGameController Instance { get; private set; }
+
+        [Header("QA / Test Mode (Single Source of Truth: FPS + Cheat Level + Ads OFF)")]
+        [SerializeField] private bool testMode = false;
+        public bool TestMode => testMode;
+        public event System.Action<bool> OnTestModeChanged;
 
         [Header("Sub-Managements (Bắt buộc là Child GameObjects)")]
         [SerializeField] private RSGameStateManagement m_GameState;
@@ -170,7 +182,8 @@ namespace RS.Core
    - **CẤM quét Scene ở Runtime (`Zero Runtime Scene-Wide Find*`):** Cấm gọi `GameObject.Find`, `FindObjectOfType`, `FindAnyObjectByType`, `FindFirstObjectByType` trong `Update()`, hàm gameplay/VFX/booster, tra cứu `DTNView`, hoặc property getter `Instance => FindAnyObjectByType<T>()`. Luôn cache `Instance = this;` trong `Awake()`, lấy Sub-Managements qua `[SerializeField]` / `GetComponentInChildren<T>(true)` trong `Awake()`, và giao tiếp với `DTNView` qua `[Prefix]Window.Instance` (`_subViews` cache) hoặc `C# event` / `DTNLiveData<T>` (chỉ cho phép `FindAnyObjectByType` trong `#if UNITY_EDITOR` hoặc fallback 1 lần trong `Awake()` ngoài cây cha-con).
    - Zero `GetComponent`, `new List/Array` hay `LINQ` inside `Update()` / `FixedUpdate()`.
    - Object Pooling bắt buộc cho projectile, VFX particles, floating coins, board items.
-   - **Bắt buộc sử dụng `TextMeshPro` cho 100% Text trong game:** Dùng `TextMeshProUGUI` cho mọi UI Canvas và `TextMeshPro` (`TMP_Text`) cho mọi World-Space 2D/3D text; **CẤM** dùng Legacy `UnityEngine.UI.Text` hoặc `TextMesh`.
+   - **Bắt buộc sử dụng `TextMeshPro` cho 100% Text trong game (Auto Size `36–72` & Khung `80%`):** Dùng `TextMeshProUGUI` cho mọi UI Canvas và `TextMeshPro` (`TMP_Text`) cho mọi World-Space 2D/3D text; **CẤM** dùng Legacy `UnityEngine.UI.Text` hoặc `TextMesh`. Mọi `TextMeshProUGUI` trên UI phải bật Auto Size **`36–72`** (`enableAutoSizing = true`, `fontSizeMin = 36f`, `fontSizeMax = 72f`), và text nằm trong **Button** hoặc trên **BG/Banner/Badge** phải có `RectTransform` chiếm **`80%` Width × `80%` Height** của cha (`anchorMin = (0.10f, 0.10f)`, `anchorMax = (0.90f, 0.90f)`, `offsetMin = offsetMax = Vector2.zero`).
+   - **Chuẩn Nén Chống Răng Cưa & 4× MSAA (Rule P9):** Luôn bật `4× MSAA` (`UniversalRP.asset` `m_MSAA = 4`, mọi mức `QualitySettings` `antiAliasing = 4`, `anisotropicTextures = 1`, `globalTextureMipmapLimit = 0`), đóng gói **`.spriteatlasv2`** (`2048`, `padding = 8`, `enableAlphaDilation = true`, `generateMipMaps = true`, `Trilinear`, `Aniso 4×`, Android/iOS **`ASTC_4x4` `CompressedHQ` `Quality 100`**), áp dụng **`ASTC_4x4 (100)`** cho toàn bộ Gameplay/UI/FX/Spine (`ASTC_6x6 (100)` chỉ cho nền lớn full-screen), POT sprites & Spine bật `Box MipMaps (bias -0.35) + Trilinear + Aniso 4×`, NPOT standalone sprites tắt MipMaps tránh Android RGBA32 fallback, và giữ đúng cờ `alphaIsTransparency` theo shader Spine PMA hay Straight-Alpha của dự án.
 4. **Sub-Managements Hierarchy & Child GameObjects Rule**:
    - Mọi Sub-Management script (`[Prefix]GameStateManagement`, `[Prefix]CameraManagement`, `[Prefix]LevelManagement`, `[Prefix]BoardManagement`, `[Prefix]PlayerManagement`, `[Prefix]BoosterManagement`, `[Prefix]SoundManagement`, `[Prefix]EffectManagement`...) **BẮT BUỘC** phải được gắn trên các **Child GameObject con** trực tiếp nằm dưới Root GameObject `[Prefix]GameController`.
    - Khi viết automated Editor Builder (`Assets/Editor/AIStudioBuilders/`), script builder phải tự động tạo các Child GameObject con dưới `GameController.transform` (`new GameObject("[Prefix]GameStateManagement", typeof([Prefix]GameStateManagement)).transform.SetParent(gameController.transform, false)`).

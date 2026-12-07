@@ -84,21 +84,33 @@
    - **Danh sách cuộn tối ưu:** Dùng `RecycleGridLayoutGroup` (`IDataSource`, `ListItemContent`) và `DTNInnerScrollRect` cho Shop / Bảng xếp hạng nhiều phần tử.
    - **Định dạng Số & Ngày giờ:** Dùng `DTNNumber.FormatMoney(coins)` (`1.5K`, `2M`), `DTNNumber.FormatTime(sec)`, và `DTNDate.GetDayHouseMinSecondString(sec)`.
 
-### 1.6. Chuẩn Ads (`DTNAdAssignment` — Gley + AdMob), Kiểm Tra Mạng (`DTNInternetChecker`), Firebase & Luồng Loading D0 (Mẫu `arrowpuzzle`)
+### 1.6. Chuẩn Ads (`DTNAdAssignment` — Gley + AdMob), UMP Consent Châu Âu (EEA/UK GDPR), Kiểm Tra Mạng (`DTNInternetChecker`), Firebase & Luồng Loading D0 (Mẫu `arrowpuzzle` / `CutieSort`)
 1. **Bọc `#if` An Toàn Khi Chưa Import SDK (`Zero Compile Error Before SDK Import`):**
-   - Trước khi viết `using Firebase...;`, `using Gley.MobileAds;`, `using GoogleMobileAds...;`, bắt buộc kiểm tra thư mục `Assets/Firebase`, `Assets/Gley`, `Assets/GoogleMobileAds`. Nếu dự án mới chưa import `.unitypackage`, phải bọc bằng `#if FIREBASE_INSTALLED` / `#if GLEY_ADS` kèm fallback sạch trong Editor (`onComplete?.Invoke()` cho Ads, `Debug.Log` cho Tracking) để project luôn compile 0 lỗi.
-2. **Quản lý Quảng cáo (`DTNAdAssignment` — Gley Mobile Ads + AdMob + UMP):**
+   - Trước khi viết `using Firebase...;`, `using Gley.MobileAds;`, `using GoogleMobileAds...;`, bắt buộc kiểm tra thư mục `Assets/Firebase`, `Assets/Gley`, `Assets/GoogleMobileAds`. Nếu dự án mới chưa import `.unitypackage`, phải bọc bằng `#if FIREBASE_INSTALLED` / `#if GLEY_ADS` / `#if GOOGLE_MOBILE_ADS || GLEY_ADMOB` kèm fallback sạch trong Editor (`onComplete?.Invoke()` cho Ads, `Debug.Log` cho Tracking) để project luôn compile 0 lỗi.
+2. **Bắt Buộc Khởi Tạo Sẵn Google UMP Consent Châu Âu (`<Prefix>UmpConsentManager : DTNMono`) Ngay Khi Dựng DTN/Monetization:**
+   - **Thứ tự bắt buộc:** Luôn chạy `<Prefix>UmpConsentManager.GatherConsent(...)` (`ConsentInformation.Update` $\rightarrow$ `ConsentForm.LoadAndShowConsentFormIfRequired`) **TRƯỚC** khi gọi `Gley.MobileAds.API.Initialize(...)` ở mọi lần mở app (chỉ chỉ khởi tạo Ads khi `ConsentInformation.CanRequestAds() == true`; tự tương thích không hiện đúp popup với Gley vì `GDPRConsentWasSet()` đã là `Obtained`/`NotRequired`).
+   - **Chống treo & An toàn luồng:** Đẩy toàn bộ callback UMP về Main Thread qua queue trong `Update()` và gắn watchdog timeout `8s` (`WaitForSecondsRealtime`) để máy mất mạng không bao giờ bị kẹt Loading; để mặc định `showUmpMockFormInEditor = false` để không cản test Play Mode hàng ngày và hỗ trợ sẵn `enableDebugEeaTest` + `testDeviceHashedIds` + `ResetConsentForDebug`.
+   - **Bắt buộc có nút `Privacy Settings` tự ẩn/hiện trong `<Prefix>SettingView`:** Tự hiện khi `PrivacyOptionsRequirementStatus == Required` (EEA/UK/Thụy Sĩ) và ẩn hoàn toàn ở các khu vực khác; bấm vào gọi `ConsentForm.ShowPrivacyOptionsForm(...)` (có khóa App Open Ad trong lúc form mở).
+   - **Đồng bộ Firebase Consent Mode v2:** Tự động đọc `IABTCF_PurposeConsents` (Purpose `1, 3, 4, 7`) và gọi `FirebaseAnalytics.SetConsent(...)` (dùng alias `UmpConsentStatus` / `FirebaseConsentStatus` để tránh trùng tên `CS0104`).
+3. **Quản lý Quảng cáo (`DTNAdAssignment` / `<Prefix>AdManagement` — Gley Mobile Ads + AdMob) & Chuẩn QA `TestMode` Thống Nhất Trên `<Prefix>GameController`:**
+   - **Single Source of Truth (`<Prefix>GameController.TestMode` — CẤM tạo biến trùng trên `<Prefix>AdManagement`):**
+     - Ngay khi khởi tạo khung script cơ bản (`<Prefix>GameController`) cho bất kỳ dự án Unity nào, **BẮT BUỘC** tích hợp sẵn 1 biến duy nhất `[SerializeField] private bool testMode = false;` (`public bool TestMode => testMode;`, `SetTestMode(bool)`, `OnTestModeChanged`, hỗ trợ toggle live trong `OnValidate()` + Editor Menu `<Game>/Test Mode: QA Mode (FPS + Cheat Level + Ads OFF)`).
+     - **Tắt Ads tập trung:** `<Prefix>AdManagement`, `<Prefix>InternetChecker`, và `<Prefix>AdModFirebaseLogRevenue` đọc trực tiếp `IsAdsDisabledByTestMode => <Prefix>GameController.Instance != null && <Prefix>GameController.Instance.TestMode` (tuyệt đối **KHÔNG** khai báo thêm `disableAdsTestMode` riêng ở `<Prefix>AdManagement`!). Khi `TestMode == true`: tự động tắt sạch UMP / Banner / Interstitial / App Open / No-Internet Auto-Popup và tự trả thưởng Rewarded ngay mà không ảnh hưởng IAP `RemoveAds`.
+     - **FPS Monitor & Nút Cheat Chọn Level (`<Prefix>TestHudOverlay` + `<Prefix>TestLevelPickerView`):** Khi `TestMode == true`, tự động hiển thị trên cả **Home** và **InGame** (gắn trực tiếp dưới `<Prefix>Window` trên cùng Root Canvas, **0 Nested Canvas**, 100% `TextMeshProUGUI` + `DTNButton` + `RectMask2D`):
+       1. **Live FPS Pill** (zero-GC pre-allocated string lookup `"FPS: 0..120+"`, đổi màu xanh/vàng/đỏ, `raycastTarget = false`).
+       2. **Nút Cheat `"LV"`** mở popup **`<Prefix>TestLevelPickerView : DTNView`** (`Resources/Views/<Prefix>TestLevelPickerView.prefab`, đồng bộ `ViewInfoSystem.asset`) gồm: ô nhập số Level + `LOAD LEVEL`, bộ nút `-10 / -1 / +1 / +10`, lưới Preset các màn mốc cơ chế/skin, cùng nút tiện ích `WIN NOW`, `GO HOME`, `+1,000 Coins`, `+5 Boosters`.
+     - Khi `TestMode == false` (mặc định Release): toàn bộ `<Prefix>TestHudOverlay` ở trạng thái `SetActive(false)` (**0 CPU, 0 Draw Calls, 0 SetPass Calls**) và chạy luồng UMP + Ads thật bình thường.
    - **Banner:** `ShowBanner()` / `HideBanner()` (`BannerType.Adaptive` ở đáy), tự retry lũy tiến (`12s -> 60s`), tự ẩn vĩnh viễn ngay khi `RemoveAds == true`.
    - **Interstitial (`ShowLoadingInterstitialAds(where, onComplete)`):** Kiểm đủ 6 chốt (`!HasRemovedAds()`, `level >= levelShowAds` mặc định `10`, `!IsAnyFullscreenOverlayActive()`, đủ `adInterval` `20–30s` theo UTC chống lệch giờ máy, `API.IsInitialized()`, `IsInterstitialAvailable()`). Nếu thiếu bất kỳ điều kiện nào $\rightarrow$ gọi `onComplete?.Invoke()` ngay (không treo luồng game). Nếu đủ $\rightarrow$ hiện `LoadingAds` `0.25s` chống bấm nhầm rồi mới `ShowInterstitial`.
    - **Rewarded Video (`ShowRewardedVideo(onComplete, onFail, where)`):** Kiểm tra `DTNInternetChecker.Instance.IsHasInternet()` trước (mất mạng thì bật Popup No-Internet đa ngôn ngữ); nếu quảng cáo chưa kịp nạp xong thì chờ ngắn tối đa `2.5s`. **Tuân thủ tuyệt đối chính sách AdMob: CẤM dùng Interstitial thay thế để trả thưởng Rewarded!**
-   - **App Open Ad & Watchdog:** Chỉ hiện khi xuống nền thật $\ge 3\text{s}$, và chặn khóa App Open `6s` (`_suppressAppOpenUntilRealtime`) ngay sau khi đóng bất kỳ Interstitial / Rewarded / hộp thoại IAP nào để không bao giờ bị bật chồng 2 quảng cáo liên tiếp. Có watchdog `90s` tự gỡ cờ kẹt.
-3. **Kiểm tra Mạng Thông Minh (`DTNInternetChecker`):**
-   - Chỉ tự động nhắc Popup mất mạng từ `minLevelForAutoCheck = 11` trở đi (sau giai đoạn tutorial không quảng cáo), nhưng luôn kiểm tra ở **mọi Level** ngay khi người chơi bấm nút xem Rewarded Video. Bắn `OnHasInternet` để tự nạp lại Ads khi có mạng lại.
-4. **Firebase, Remote Config, Crashlytics, Tracking Queue & ILRD (`DTNFirebaseInit`, `FirebaseManagerAsync`, `EventTrackerController`, `AdModFirebaseLogRevenue`):**
-   - `DTNFirebaseInit`: Chạy `CheckAndFixDependenciesAsync` $\rightarrow$ bật `FirebaseAnalytics` ngay trên Main Thread và xả hàng đợi `FirebaseManagerAsync.FlushPendingEvents()` (không đợi Remote Config) $\rightarrow$ bật `Crashlytics` trong `try/catch` riêng $\rightarrow$ nạp `RemoteConfig` (`<game>_ad_interval`, `<game>_level_show_ads`, `<game>_is_review_mode`).
+   - **App Open Ad & Watchdog:** Chỉ hiện khi xuống nền thật $\ge 3\text{s}$, và chặn khóa App Open `6s` (`_suppressAppOpenUntilRealtime`) ngay sau khi đóng bất kỳ Interstitial / Rewarded / hộp thoại IAP / UMP nào để không bao giờ bị bật chồng 2 quảng cáo liên tiếp. Có watchdog `90s` tự gỡ cờ kẹt.
+4. **Kiểm tra Mạng Thông Minh (`DTNInternetChecker`):**
+   - Chỉ tự động nhắc Popup mất mạng từ `minLevelForAutoCheck = 11` trở đi (sau giai đoạn tutorial không quảng cáo, và bỏ qua khi `<Prefix>GameController.Instance.TestMode == true`), nhưng luôn kiểm tra ở **mọi Level** ngay khi người chơi bấm nút xem Rewarded Video. Bắn `OnHasInternet` để tự nạp lại Ads khi có mạng lại.
+5. **Firebase, Remote Config, Crashlytics, Tracking Queue & ILRD (`DTNFirebaseInit`, `FirebaseManagerAsync`, `EventTrackerController`, `AdModFirebaseLogRevenue`):**
+   - `DTNFirebaseInit`: Chạy `CheckAndFixDependenciesAsync` (bọc guard trong Editor nếu chưa có `google-services-desktop.json` để tránh log đỏ) $\rightarrow$ bật `FirebaseAnalytics` ngay trên Main Thread và xả hàng đợi `FirebaseManagerAsync.FlushPendingEvents()` (không đợi Remote Config) $\rightarrow$ bật `Crashlytics` trong `try/catch` riêng $\rightarrow$ nạp `RemoteConfig` (`<game>_ad_interval`, `<game>_level_show_ads`, `<game>_is_review_mode`).
    - `FirebaseManagerAsync`: Có hàng đợi đệm `64` sự kiện cho giai đoạn D0 trước khi Firebase init xong; bắn chuẩn các sự kiện `d0_loading_start`, `d0_loading_complete`, `d0_board_ready`, `level_start`, `level_win` (có chốt chống bắn đúp), `level_fail`, `level_revive`, `level_quit`, `booster_used`, User Property `highest_level`.
-   - `AdModFirebaseLogRevenue`: Bắt sự kiện `OnPaid` của Gley/AdMob gửi `ad_impression` (`value = adValue.Value / 1_000_000.0`, `currency`) về Firebase *(tắt đi nếu đã bật liên kết tự động AdMob $\leftrightarrow$ Firebase trên Console để tránh đếm trùng)*.
-5. **Luồng Loading Chống Kẹt & Vào Thẳng Bàn Chơi D0 (`<Prefix>LoadingView : DTNView`):**
+   - `AdModFirebaseLogRevenue`: Bắt sự kiện `OnPaid` (`UnityAction<AdValue, ResponseInfo>` dưới `#if GLEY_ADS && GLEY_ADMOB && FIREBASE_INSTALLED`) gửi `ad_impression` (`value = adValue.Value / 1_000_000.0`, `currency`, `ad_source`) về Firebase *(để mặc định `enableClientSideIlrd = false` nếu đã liên kết AdMob $\leftrightarrow$ Firebase trên Console để tránh đếm trùng x2)*.
+6. **Luồng Loading Chống Kẹt & Vào Thẳng Bàn Chơi D0 (`<Prefix>LoadingView : DTNView`):**
    - Bọc từng bước `InitFirebase` (`0–25%`) $\rightarrow$ `InitAds` (`25–50%`) $\rightarrow$ `InitGame` (`50–90%`) trong `SafeRun` (`try/catch`) để lỗi mạng/SDK không bao giờ làm đơ thanh Loading.
    - **Lần mở đầu tiên (`First Open`, `HighestLevel <= 1`):** Loading nhanh (`~1.4s`) và **vào thẳng Gameplay Level 1 (`direct_play_lv1`)**; từ lần mở thứ 2 trở đi mới vào `MenuView / HomeView` (`home_menu`).
 
@@ -120,7 +132,7 @@
 
 ## PHẦN 2: QUY TẮC TỐI ƯU HIỆU NĂNG & RENDERING UNITY (PERFORMANCE OPTIMIZATION RULES)
 
-Mọi tác vụ xây dựng UI, Gameplay 3D/2D và tối ưu hiệu năng (`SetPass Calls`, `Draw Calls`, `FPS`, `Memory`) **BẮT BUỘC** tuân thủ 8 quy tắc kỹ thuật sau:
+Mọi tác vụ xây dựng UI, Gameplay 3D/2D và tối ưu hiệu năng (`SetPass Calls`, `Draw Calls`, `FPS`, `Memory`, chống răng cưa hình ảnh) **BẮT BUỘC** tuân thủ 9 quy tắc kỹ thuật sau:
 
 ### Quy tắc P1 — CẤM Gắn Sub-Canvas (`overrideSorting = true`) Lên Prefab `DTNView` Hoặc Từng Icon Lẻ
 1. **Không gắn `Canvas (overrideSorting = true)` lên các Prefab `DTNView`:**
@@ -142,16 +154,22 @@ Mọi tác vụ xây dựng UI, Gameplay 3D/2D và tối ưu hiệu năng (`SetP
   - Do đó, **Root UI `Canvas` BẮT BUỘC phải đặt `sortingOrder >= 100`** (mặc định `100`), và mọi thành phần UI con phải thừa hưởng `sortingOrder = 100` của Root Canvas.
   - **CẤM** hạ `sortingOrder` của bất kỳ lớp UI nào xuống `<= 35`, nếu không chữ số 3D trên các khối hộp sẽ vẽ đè xuyên lên trên nút bấm UI!
 
-### Quy tắc P3 — Bắt Buộc Đóng Gói `SpriteAtlas` Ở Cấp Thư Mục (`Folder-Level SpriteAtlas`)
-- Luôn bật `EditorSettings.spritePackerMode = SpritePackerMode.SpriteAtlasV2`.
-- Đóng gói toàn bộ thư mục Sprite UI (`Assets/.../UI`) vào `SpriteAtlas` (`maxTextureSize = 2048`, `padding = 4`, `enableRotation = false`, `enableTightPacking = false` để bảo vệ 100% các khung 9-slice `m_Border`).
-- Giải pháp này giúp giảm mạnh `SetPass Calls` của toàn bộ Image UI về chỉ còn 1–2 pass mà **không cần thay đổi Hierarchy của bất kỳ Prefab nào**.
+### Quy tắc P3 — Bắt Buộc Đóng Gói `SpriteAtlasV2` Chống Răng Cưa Ở Cấp Thư Mục (`Folder-Level Anti-Jaggy SpriteAtlasV2`)
+- Luôn bật `EditorSettings.spritePackerMode = SpritePackerMode.SpriteAtlasV2` và dùng định dạng chuẩn **`.spriteatlasv2`** (`SpriteAtlasAsset.Save` + `SpriteAtlasImporter`, xóa file `.spriteatlas` V1 cũ nếu có).
+- Đóng gói các thư mục Sprite UI / Gameplay / Effects (`maxTextureSize = 2048`), loại trừ ảnh nền quá lớn (`area > 300,000 px` hoặc `maxSide > 1024px`) để atlas luôn gọn và sắc nét:
+  - **Packing Settings:** `padding = 8` (an toàn cho MipMaps không bị bleeding viền), `blockOffset = 1`, `enableRotation = false`, `enableTightPacking = false` (bảo vệ 100% khung 9-slice `m_Border`), **`enableAlphaDilation = true`** (khử viền răng cưa/viền đen quanh biên alpha).
+  - **Texture Settings:** `readable = false`, **`generateMipMaps = true`**, `sRGB = true`, **`filterMode = FilterMode.Trilinear`**, **`anisoLevel = 4`**.
+  - **Platform Settings (`Default`, `Android`, `iPhone`):** `maxTextureSize = 2048`, **`textureCompression = CompressedHQ`**, **`compressionQuality = 100`**, `crunchedCompression = false`, Android/iOS format = **`TextureImporterFormat.ASTC_4x4`** (tuyệt đối không nén atlas UI/Gameplay bằng `ASTC_6x6` Quality 50 gây răng cưa).
+- Giải pháp này giúp giảm mạnh `SetPass Calls` về chỉ còn 1–2 pass mà **không cần thay đổi Hierarchy của bất kỳ Prefab nào**, đồng thời giúp mọi sprite thu nhỏ đều mịn sắc nét trên mobile.
 
-### Quy tắc P4 — Bắt Buộc Dùng `TextMeshPro` Cho 100% Text & Chống Phân Mảnh Trang Font (`Single-Page ASCII Pre-Population`)
+### Quy tắc P4 — Bắt Buộc Dùng `TextMeshPro` (Auto Size `36–72`, Khung `80%` Trong Button/BG) & Chống Phân Mảnh Trang Font (`Single-Page ASCII Pre-Population`)
 - **Bắt buộc sử dụng `TextMeshPro` cho toàn bộ Text trong game (UI & World-Space):**
   - **100% Text trên UI Canvas (`HUD`, `Popups`, `Buttons`, `Labels`)** **BẮT BUỘC** dùng **`TextMeshProUGUI`** (`TMPro.TextMeshProUGUI`).
   - **100% Text trong World-Space 2D/3D (khối hộp, cọc, nhãn vật phẩm, floating text)** **BẮT BUỘC** dùng **`TextMeshPro`** (`TMPro.TextMeshPro` / `TMP_Text`, `sortingOrder <= 50`).
   - **CẤM TUYỆT ĐỐI** sử dụng Unity Legacy `UnityEngine.UI.Text` hoặc Legacy 3D `TextMesh` trong mọi Prefab, Scene, Editor Builder hoặc script C#.
+- **Chuẩn Auto Size (`36–72`) & Tỷ Lệ Khung `RectTransform` (`80%` Width × `80%` Height) Trên Button / BG:**
+  - Mọi `TextMeshProUGUI` trên UI **BẮT BUỘC** bật chế độ Auto Size trong khoảng **`36` đến `72`** (`enableAutoSizing = true`, `fontSizeMin = 36f`, `fontSizeMax = 72f`) để chữ luôn cân đối, không bị tràn khung khi dịch đa ngôn ngữ (14 thứ tiếng `DTNLocalization`).
+  - Mọi `TextMeshProUGUI` nằm bên trong **Button** (`Face` / Button Root) hoặc trên **BG / Banner / Pill / Badge** **BẮT BUỘC** có kích thước `Width = 80%` và `Height = 80%` so với vật chứa cha (`anchorMin = new Vector2(0.10f, 0.10f)`, `anchorMax = new Vector2(0.90f, 0.90f)`, `offsetMin = Vector2.zero`, `offsetMax = Vector2.zero`, `pivot = (0.5f, 0.5f)`), giúp chừa lề an toàn `10%` đều 4 phía và tự động co giãn chuẩn theo 9-slice.
 - **Nguyên nhân gốc rễ gây nổ `SetPass Calls` ở UI & 3D Text:**
   - Khi dùng font `TMP_FontAsset` chế độ `Dynamic` với kích thước trang nhỏ (`1024x1024`) và nạp nhiều ngôn ngữ (Trung, Nhật, Hàn, Thái, Việt), các ký tự chữ số `0-9`, dấu `$ % . : + -` và chữ cái `A-Z a-z` bị rải rác sang nhiều trang Atlas (`Atlas Page 0, 1, 2, 3, 4, 5`).
   - Hậu quả: Chỉ một chuỗi ngắn như `"$5.99"`, `"15m 28s"`, `"1.65K"` hay số `"26"` trên khối 3D bị tách thành 2–3 `TMP SubMeshUI` / `TMP SubMesh` (mỗi SubMesh dùng 1 Material của 1 trang Atlas khác nhau), làm nhân đôi/nhân ba `SetPass Calls`!
@@ -185,3 +203,16 @@ Mọi tác vụ xây dựng UI, Gameplay 3D/2D và tối ưu hiệu năng (`SetP
    - Lấy Sub-Managements qua `<Prefix>GameController.Instance` (`[SerializeField]` + fallback `GetComponentInChildren<T>(true)` 1 lần trong `Awake()`).
    - Truy xuất `DTNView` qua `<Prefix>Window.Instance.GetLoadedSubView<T>()` (duyệt `_subViews` của `DTNWindow` hoặc biến cache trên `Window`), hoặc dùng **`C# event / Action`** và **`DTNLiveData<T>`** để tách rời hoàn toàn Gameplay với UI.
    - Chỉ cho phép dùng `FindAnyObjectByType` trong `#if UNITY_EDITOR` builders hoặc fallback 1 lần duy nhất trong `Awake()` cho object ngoài cây cha-con.
+
+### Quy tắc P9 — Chuẩn Nén Ảnh Chống Răng Cưa & 4× MSAA Cho Game Mobile 2D / Spine (`Anti-Jaggy Mobile Compression Standard`)
+Áp dụng mặc định cho mọi dự án Unity 2D / Spine / UI để hình ảnh trên Android & iOS luôn mịn mượt, không bị răng cưa viền, đồng thời không bị phình dung lượng APK/VRAM do Android rơi về RGBA32 không nén:
+
+| Hạng mục | Cấu hình bắt buộc (Chuẩn `RopeSort_ThanhDev` / `CutieSort`) | Lý do kỹ thuật |
+| :--- | :--- | :--- |
+| **URP Asset (`UniversalRP.asset`)** | `m_MSAA = 4`, `m_RenderScale = 1`, `m_UseFastSRGBLinearConversion = 0` | Bật 4× MSAA phần cứng khử răng cưa mép hình học/Spine mesh |
+| **QualitySettings (Đủ mọi mức `Very Low..Ultra`)** | `antiAliasing = 4`, `anisotropicTextures = 1` (`Enable`), `globalTextureMipmapLimit = 0`, Camera `allowMSAA = true` | Đảm bảo mọi thiết bị giữ nguyên full-res và 4× MSAA + lọc Anisotropic |
+| **Standalone Sprites (`POT` — kích thước lũy thừa 2)** | `sRGB = true`, `alphaIsTransparency = true`, `mipmapEnabled = true`, `mipmapFilter = BoxFilter`, `mipMapBias = -0.35f`, `filterMode = Trilinear`, `anisoLevel = 4`, `maxTextureSize = 2048`, `CompressedHQ (100)`, `crunchedCompression = false` | POT nén chuẩn ASTC có MipMaps + Trilinear giúp thu nhỏ không bị răng cưa/nhấp nháy |
+| **Standalone Sprites (`NPOT` — không phải lũy thừa 2)** | `mipmapEnabled = false`, `filterMode = Bilinear`, `anisoLevel = 1`, `maxTextureSize = 2048`, `CompressedHQ (100)` | **BẮT BUỘC tắt MipMaps trên NPOT đứng lẻ**, vì Unity Android tự fallback NPOT+MipMaps về RGBA32 không nén (phình 5–12× VRAM!). Các sprite nhỏ/vừa sẽ có POT MipMaps tự động khi đóng vào `SpriteAtlasV2` (P3) |
+| **Android & iOS Format cho Sprites** | **`ASTC_4x4` (`CompressedHQ`, `Quality = 100`, `max = 2048`)** cho toàn bộ Gameplay, UI, Icons, Buttons, Popups, VFX; chỉ dùng **`ASTC_6x6` (`Quality = 100`)** cho ảnh nền lớn full-screen / sàn / glow mềm | **CẤM** nén đồng loạt UI/Gameplay/Spine bằng `ASTC_6x6 (Quality 50)` gây nhòe khối và răng cưa viền tối |
+| **Spine Atlas & Modular Character Sheets** | Scale NPOT sang POT (`npotScale = ToNearest` nếu `maxDim <= lowerPot * 1.15f`, ngược lại `ToLarger`), `textureType = Default`, `sRGB = true`, `mipmapEnabled = true`, `mipmapFilter = BoxFilter`, `mipMapBias = -0.35f`, `filterMode = Trilinear`, `anisoLevel = 4`, `maxTextureSize = 2048`, `CompressedHQ (100)`, Android/iOS **`ASTC_4x4 (Quality 100)`** | Đảm bảo nhân vật Spine thu nhỏ (ví dụ scale `0.45–0.7`) có viền nét siêu mịn nhờ POT Box MipMaps + ASTC 4×4, không rơi về RGBA32 |
+| **Quy tắc Alpha Spine (PMA vs Straight-Alpha)** | Kiểm tra shader thực tế của dự án trước khi import: giữ **`alphaIsTransparency = false`** nếu Spine dùng **PMA (`_StraightAlphaInput = 0`)**, giữ **`alphaIsTransparency = true`** nếu Spine dùng **Straight-Alpha (`_StraightAlphaInput = 1`)** | Tuyệt đối không tự ý đảo ngược cờ PMA/Straight-Alpha để tránh viền đen hoặc viền trắng quanh nhân vật |

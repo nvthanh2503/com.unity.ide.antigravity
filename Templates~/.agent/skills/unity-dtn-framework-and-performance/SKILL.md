@@ -1,6 +1,6 @@
 ---
 name: unity-dtn-framework-and-performance
-description: Canonical guide and enforcement skill for initializing and inheriting the standard DTN Framework (Assets/ThirdPartities/DTN) in Unity projects, writing compliant DTNWindow/DTNView/DTNTabbarView/DTNLiveData/DTNButton/DTNSoundManagement code, and executing safe, measurable Unity UI & 3D performance optimization (SetPass Calls, Draw Calls, SpriteAtlas, TMP single-page ASCII, sortingOrder boundaries).
+description: Canonical guide and enforcement skill for initializing and inheriting the standard DTN Framework (Assets/ThirdPartities/DTN) in Unity projects, writing compliant DTNWindow/DTNView/DTNTabbarView/DTNLiveData/DTNButton/DTNSoundManagement code, and executing safe, measurable Unity UI & 3D performance optimization (SetPass Calls, Draw Calls, Anti-Jaggy SpriteAtlasV2, 4x MSAA, ASTC_4x4 HQ, Spine POT MipMaps, TMP single-page ASCII, sortingOrder boundaries).
 ---
 
 # Unity DTN Framework & Performance Optimization Skill
@@ -40,6 +40,10 @@ Never modify files inside `Assets/ThirdPartities/DTN` with project-specific name
 | **Audio** | `DTNSoundManagement` | `<Prefix>SoundManagement : DTNSoundManagement` (set `DTNSoundManagement.Instance = this;`, override `PlayButton()`, `PlaySound()`) |
 | **Haptics** | `DTNHapticManagement` / `Vibration` | `DTNHapticManagement.Instance.VibrateCustom(25)`, `ToggleHaptics()`, `isHaptics` (`DTNLiveData<bool>`) |
 | **In-App Purchase (IAP)** | `DTNInAppManagement`, `DTNInApp`, `IAPManager`, `IAPSetting` | `Resources/IapSettings.asset`, `DTNInAppManagement.Instance.GetPrice(sku)`, `DTNInAppManagement.Instance.InApp(sku, callback)` |
+| **Root Coordinator & QA TestMode** | `DTNMono` | `<Prefix>GameController` (Single source of truth `[SerializeField] bool testMode = false`, `TestMode`, `OnTestModeChanged`, live `OnValidate` + `OpenTestLevelPicker()` — controls Ads suppression + FPS Monitor + Cheat `LV` button) |
+| **QA Test HUD & Level Cheat Modal** | `DTNMono` / `DTNView` | `<Prefix>TestHudOverlay` (zero-GC FPS pill + `LV` cheat button under `<Prefix>Window`, 0 nested Canvas, `SetActive(false)` when `TestMode == false`) + `<Prefix>TestLevelPickerView : DTNView` (`Resources/Views/`, direct level input, `-10/-1/+1/+10`, presets, `Win Now`, `+Coins`, `+Boosters`) |
+| **UMP Consent (EEA/UK GDPR)** | `DTNMono` (+ `unity-ads-iap-firebase-tracking`) | `<Prefix>UmpConsentManager : DTNMono` (compile-safe `#if GOOGLE_MOBILE_ADS \|\| GLEY_ADMOB`, runs `ConsentInformation.Update` -> `LoadAndShowConsentFormIfRequired` BEFORE Gley/AdMob init + Consent Mode v2 sync + auto-hidden/shown `Privacy Settings` button in `<Prefix>SettingView`) |
+| **Ads Mediation** | `DTNMono` (+ `Gley.MobileAds`) | `<Prefix>AdManagement : DTNMono` (calls `<Prefix>UmpConsentManager` first, 6-gate Interstitial, strict No-Interstitial-Fallback Rewarded; reads `<Prefix>GameController.Instance.TestMode` directly — **NEVER** add a duplicate `disableAdsTestMode` field on `<Prefix>AdManagement`!) |
 | **Localization (14 Langs)** | `DTNLocalization`, `DTNLanguage` | `DTNLocalization.SetLanguage(lang)`, `NextLanguage()`, `Get(key)`, `LocalizeHierarchy(transform)`, `OnLanguageChanged` |
 | **Object Pooling** | `DTNPoolingGameManager`, `DTNPoolingGameItem`, `IDTNPoolable`, `DTNMono` | `Prewarm<T>()`, `SpawnPooled<T>()`, `SpawnByKey<T>()`, `DespawnPooled()`, `DespawnAllActive()`, `IDTNPoolable` (`OnSpawnFromPool` / `OnReturnToPool`) |
 | **Coin Flight VFX** | `DTNMoveCoinBase` | `<Prefix>MoveCoin : DTNMoveCoinBase` (Cubic Bezier + `DOLocalRotate` + `GetTargetBaseScale`) |
@@ -64,8 +68,9 @@ Never modify files inside `Assets/ThirdPartities/DTN` with project-specific name
 3. **`DTNLiveData<T>` Safe Binding & Unbinding:**
    - **NEVER** pass an inline anonymous lambda to both `Binding` and `UnBinding` (`liveData.UnBinding(x => UpdateUI())` will NOT unbind the original lambda!).
    - **ALWAYS** bind a named method (`liveData.Binding(OnCoinsChanged); this.destroyEvent += () => liveData.UnBinding(OnCoinsChanged);`).
-4. **Tilted Canvas, Relative Scale & Mandatory `TextMeshPro` Safety:**
+4. **Tilted Canvas, Relative Scale & Mandatory `TextMeshPro` Safety (`Auto Size 36–72`, `80%` Button/BG Bounds):**
    - Always use `TextMeshPro` (`TextMeshProUGUI` for UI Canvas, `TextMeshPro` for World-Space 2D/3D) for 100% of in-game text — **NEVER** use legacy `UnityEngine.UI.Text` or `TextMesh`.
+   - Always configure UI `TextMeshProUGUI` with **Auto Size `36–72`** (`enableAutoSizing = true`, `fontSizeMin = 36f`, `fontSizeMax = 72f`), and size text inside any **Button** or **BG/Banner/Badge** to **`80%` Width × `80%` Height** of its parent (`anchorMin = new Vector2(0.10f, 0.10f)`, `anchorMax = new Vector2(0.90f, 0.90f)`, `offsetMin = Vector2.zero`, `offsetMax = Vector2.zero`).
    - Always use `DOLocalRotate` (never world `DORotate`) on UI elements inside `ScreenSpaceCamera` canvases.
    - Always cache and multiply `baseScale` (`defaultScale * factor`) instead of hardcoding `Vector3.one`.
 5. **`ViewInfoSystem.asset` Auto-Sync (`DTNViewInfoAutoSync` — `AssetPostprocessor` + Manual Menu — Zero Scene/Prefab Mutation):**
@@ -94,10 +99,28 @@ When asked to analyze or optimize `SetPass Calls`, `Draw Calls`, or frame time i
 2. If ASCII characters (`0-9`, `A-Z`, `a-z`, `$%+-:./`) are scattered across multiple dynamic atlas pages (`Page 0..5`), every number/timer/price label spawns `TMP SubMeshUI` / `TMP SubMesh` objects, multiplying SetPass calls.
 3. **Fix:** Ensure the primary `TMP_FontAsset` uses a `2048x2048` atlas and pre-populates all 95 printable ASCII characters (`U+0020..U+007E`) onto **Atlas Page 0** first, relegating CJK/Thai/extended glyphs to `fallbackFontAssetTable`.
 
-### Step 3: Pack UI Sprites with Folder-Level `SpriteAtlas`
-1. Enable `EditorSettings.spritePackerMode = SpritePackerMode.SpriteAtlasV2`.
-2. Create a `SpriteAtlas` packing the UI sprite folder (`maxTextureSize = 2048`, `padding = 4`, `enableRotation = false`, `enableTightPacking = false` to preserve 9-slice borders) and call `SpriteAtlasUtility.PackAllAtlases`.
-3. Do NOT alter Prefab hierarchies or add `Canvas (overrideSorting = true)` to `DTNView` prefabs.
+### Step 3: Pack UI/Gameplay/Effects Sprites with Anti-Jaggy `SpriteAtlasV2`
+1. Enable `EditorSettings.spritePackerMode = SpritePackerMode.SpriteAtlasV2` and author true **`.spriteatlasv2`** assets (`SpriteAtlasAsset.Save` + `SpriteAtlasImporter`; delete any legacy V1 `.spriteatlas` counterpart).
+2. Exclude huge standalone backdrops (`area > 300,000 px` or `maxSide > 1024px`) from atlases, then configure every `.spriteatlasv2` identically to the anti-jaggy studio standard:
+   - `packingSettings`: `padding = 8`, `blockOffset = 1`, `enableRotation = false`, `enableTightPacking = false` (preserves 9-slice borders), **`enableAlphaDilation = true`**.
+   - `textureSettings`: `readable = false`, **`generateMipMaps = true`**, `sRGB = true`, **`filterMode = FilterMode.Trilinear`**, **`anisoLevel = 4`**.
+   - `DefaultTexturePlatform`, `Android`, `iPhone`: `maxTextureSize = 2048`, **`textureCompression = TextureImporterCompression.CompressedHQ`**, **`compressionQuality = 100`**, `crunchedCompression = false`, mobile format = **`TextureImporterFormat.ASTC_4x4`**.
+3. Call `SpriteAtlasUtility.PackAllAtlases`. Do NOT alter Prefab hierarchies or add `Canvas (overrideSorting = true)` to `DTNView` prefabs.
+
+### Step 3b: Enforce 4× MSAA & Anti-Jaggy Texture / Spine Compression (Rule P9)
+Whenever configuring Build Settings, Quality Settings, Sprites, or Spine assets (or fixing jagged/aliased visuals on mobile):
+1. **4× MSAA & Anisotropic Filtering:**
+   - `Assets/Settings/UniversalRP.asset`: `m_MSAA = 4`, `m_RenderScale = 1`, `m_UseFastSRGBLinearConversion = 0`.
+   - `ProjectSettings/QualitySettings.asset` (ALL tiers `Very Low..Ultra`): `antiAliasing = 4`, `anisotropicTextures = 1` (`Enable`), `globalTextureMipmapLimit = 0`; Main Camera `allowMSAA = true`.
+2. **Standalone Sprites (Zero Android RGBA32 Fallback):**
+   - `CompressedHQ`, `compressionQuality = 100`, `maxTextureSize = 2048`, `crunchedCompression = false`, `sRGBTexture = true`, `alphaIsTransparency = true`.
+   - **POT sprites:** `mipmapEnabled = true`, `mipmapFilter = BoxFilter`, `mipMapBias = -0.35f`, `filterMode = FilterMode.Trilinear`, `anisoLevel = 4`.
+   - **NPOT standalone sprites:** `mipmapEnabled = false`, `filterMode = FilterMode.Bilinear`, `anisoLevel = 1` (prevents Android silently falling back to uncompressed RGBA32!).
+   - **Android & iPhone overrides:** **`ASTC_4x4` (Quality 100)** for ALL Gameplay/UI/Icons/Buttons/Popups/VFX; **`ASTC_6x6` (Quality 100)** ONLY for large full-screen backdrops/floors/soft glows.
+3. **Spine Atlas & Modular Character Textures:**
+   - Convert NPOT to POT (`npotScale = ToNearest` if `maxDim <= lowerPot * 1.15f`, else `ToLarger`) so GPU generates real POT MipMaps without RGBA32 fallback.
+   - Set `textureType = Default`, `sRGBTexture = true`, `mipmapEnabled = true`, `mipmapFilter = BoxFilter`, `mipMapBias = -0.35f`, `filterMode = FilterMode.Trilinear`, `anisoLevel = 4`, `maxTextureSize = 2048`, `CompressedHQ (100)`, Android/iOS **`ASTC_4x4` (Quality 100)**.
+   - **Alpha Safety:** Strictly preserve each project's Spine shader mode — `alphaIsTransparency = false` for PMA (`_StraightAlphaInput = 0`), `alphaIsTransparency = true` for Straight-Alpha (`_StraightAlphaInput = 1`).
 
 ### Step 4: Replace Stencil `Mask` with `RectMask2D` on Rectangular ScrollViews
 - Replace `Mask` + invisible `Image` on rectangular `ScrollRect` viewports with `RectMask2D` to eliminate 2 Stencil SetPass calls per ScrollView.

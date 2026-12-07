@@ -1,5 +1,14 @@
 # Code Editor Package for Antigravity
 
+## [1.2.1] - 2026-12-07
+
+Updates:
+
+- Added mandatory **TextMeshPro UI Typography & Container Bounds Standard** across Rules (`unity-csharp.md`, `UNITY_DTN_AND_PERFORMANCE_RULES.md`) and Skills (`unity-developer`, `unity-dtn-framework-and-performance`, `xapk-to-unity-production`):
+  - UI `TextMeshProUGUI` must enable Auto Size **`36–72`** (`enableAutoSizing = true`, `fontSizeMin = 36f`, `fontSizeMax = 72f`).
+  - Text inside Buttons or on BG/Banner/Pill/Badge containers must size to **`80%` Width × `80%` Height** (`anchorMin = (0.10f, 0.10f)`, `anchorMax = (0.90f, 0.90f)`, zero offsets).
+- Synced **Rule P9 (Anti-Jaggy Mobile Compression `ASTC_4x4` Quality 100, `4× MSAA`, POT MipMaps, `.spriteatlasv2` Alpha Dilation)** and **Unified QA `TestMode` + Google UMP Consent** updates into `Templates~/.agent/`.
+
 ## [1.2.0] - 2026-12-04
 
 Features:
