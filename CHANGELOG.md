@@ -1,5 +1,12 @@
 # Code Editor Package for Antigravity
 
+## [1.2.3] - 2026-12-09
+
+Updates:
+
+- Added mandatory **UPPERCASE UI Title Standard** across Rules & Skills (`unity-csharp.md`, `UNITY_DTN_AND_PERFORMANCE_RULES.md`, `unity-developer`, `unity-dtn-framework-and-performance`, `xapk-to-unity-production`):
+  - All UI Titles (Popup, Screen Header, Banner, Ribbon, and Section Titles) must use uppercase default strings AND enable `fontStyle |= FontStyles.UpperCase` on `TextMeshProUGUI` so titles stay automatically uppercase across all 14 `DTNLocalization` languages.
+
 ## [1.2.2] - 2026-12-09
 
 Updates:
