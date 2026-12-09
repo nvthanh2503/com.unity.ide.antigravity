@@ -2,13 +2,13 @@
   "name": "com.unity.ide.antigravity",
   "displayName": "Antigravity Editor",
   "description": "Antigravity editor integration for supporting Antigravity as code editor for unity. Adds support for generating csproj files for intellisense purposes, auto discovery of installations, etc.",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "unity": "2019.4",
   "unityRelease": "25f1",
   "dependencies": {
     "com.unity.test-framework": "1.1.9"
   },
   "_upm": {
-    "changelog": "Updates:\n\n- Added mandatory TextMeshPro Auto Size (36-72) and 80% Width x 80% Height RectTransform bounds (anchorMin 0.10, anchorMax 0.90) for text inside Buttons and BG/Banner/Badge containers.\n- Synced Rule P9 (Anti-Jaggy Mobile Compression ASTC_4x4 HQ, 4x MSAA, POT MipMaps, SpriteAtlasV2) and Unified QA TestMode + Google UMP Consent rules across all templates."
+    "changelog": "Updates:\n\n- Decoupled QA TestMode on GameController (FPS & Level Picker ONLY) from 3-state DTNAdsMode on AdManagement (LiveProduction / TestAds / BypassAllAds).\n- Added live Ads mode switcher (LIVE | TEST | OFF) inside TestLevelPickerView and mandatory ReleaseBuildGuard (IPreprocessBuildWithReport) rules across templates."
   }
 }

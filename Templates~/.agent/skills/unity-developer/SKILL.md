@@ -62,14 +62,14 @@ Every Unity game project must adopt the standard prefix `[Prefix]` based on the 
  │
  ├── [Prefix]EffectManagement (Child GameObject - Object pooling hiệu ứng hạt particle, VFX khói nổ, vỡ vụn, coins bay)
  │
- ├── [Prefix]AdManagement (Child GameObject - Gley/AdMob Ads đọc trực tiếp [Prefix]GameController.Instance.TestMode — KHÔNG tạo biến testMode trùng ở AdManagement; gắn kèm [Prefix]UmpConsentManager chạy Google UMP Châu Âu trước Init Ads + [Prefix]AdModFirebaseLogRevenue ILRD)
+ ├── [Prefix]AdManagement (Child GameObject - Gley/AdMob Ads sở hữu riêng [SerializeField] DTNAdsMode adsMode = LiveProduction [LiveProduction / TestAds / BypassAllAds]; gắn kèm [Prefix]UmpConsentManager chạy Google UMP Châu Âu trước Init Ads + [Prefix]AdModFirebaseLogRevenue ILRD)
  ├── [Prefix]InAppManagement (Child GameObject - Kế thừa DTNInAppManagement quản lý SKU & Restore IAP)
- ├── [Prefix]InternetChecker (Child GameObject - Kiểm tra mạng thông minh + Popup No-Internet)
+ ├── [Prefix]InternetChecker (Child GameObject - Kiểm tra mạng thông minh + Popup No-Internet; đọc AdManagement.AdsMode)
  ├── [Prefix]AnalyticsManager (Child GameObject - Firebase Analytics, Crashlytics, Remote Config, D0 funnel)
  │
  └── [Prefix]Window (Kế thừa DTNWindow quản lý toàn bộ hệ thống UI Canvas - Gắn trên Root Canvas)
       ├── [Prefix]TestHudOverlay (Child trực tiếp dưới Window — tự bật/tắt theo [Prefix]GameController.TestMode: FPS Counter zero-GC + nút Cheat "LV" chọn Level, 0 Nested Canvas)
-      ├── [Prefix]TestLevelPickerView (Kế thừa DTNView trong Resources/Views/ — Popup Cheat chọn Level 1..N, -10/-1/+1/+10, Presets, Win Now, +Coins, +Boosters)
+      ├── [Prefix]TestLevelPickerView (Kế thừa DTNView trong Resources/Views/ — Popup Cheat chọn Level 1..N, -10/-1/+1/+10, Presets, Win Now, +Coins, +Boosters + hàng nút chuyển nóng Ads: LIVE | TEST | OFF)
       ├── [Prefix]MenuView (Kế thừa DTNTabbarView - Màn hình Home/Shop/Rank có thanh điều hướng đáy)
       ├── [Prefix]InGameView (Kế thừa DTNView - HUD: Level, Coins, Booster Buttons)
       ├── [Prefix]<Feature>View (Kế thừa DTNView - UI tính năng Meta: Xây đảo, Shop, BattlePass, Daily Reward, Spin, Skin...)
@@ -115,7 +115,7 @@ RSGameController (Root Singleton & Root GameObject)
       └── RSSettingView (Popup Cài đặt âm thanh, rung)
 ```
 
-**C# Implementation (`RSGameController.cs` — Bắt buộc có sẵn `TestMode` thống nhất cho FPS + Cheat Level + Ads):**
+**C# Implementation (`RSGameController.cs` — Tách bạch `TestMode` QA HUD trên GameController & `DTNAdsMode` trên AdManagement):**
 ```csharp
 namespace RS.Core
 {
@@ -123,7 +123,7 @@ namespace RS.Core
     {
         public static RSGameController Instance { get; private set; }
 
-        [Header("QA / Test Mode (Single Source of Truth: FPS + Cheat Level + Ads OFF)")]
+        [Header("QA / Test Mode (CHỈ bật/tắt FPS + Level Picker — độc lập với AdsMode)")]
         [SerializeField] private bool testMode = false;
         public bool TestMode => testMode;
         public event System.Action<bool> OnTestModeChanged;

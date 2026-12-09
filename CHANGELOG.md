@@ -1,5 +1,14 @@
 # Code Editor Package for Antigravity
 
+## [1.2.2] - 2026-12-09
+
+Updates:
+
+- Decoupled **QA `TestMode` (`<Prefix>GameController`)** and **3-State `DTNAdsMode` (`<Prefix>AdManagement`)** across Rules & Skills (`UNITY_DTN_AND_PERFORMANCE_RULES.md`, `unity-ads-iap-firebase-tracking`, `unity-developer`, `unity-dtn-framework-and-performance`, `xapk-to-unity-production`):
+  - `<Prefix>GameController.TestMode` (`bool`) strictly controls `<Prefix>TestHudOverlay` (FPS + Cheat Level Picker) without disabling Ads.
+  - `<Prefix>AdManagement.AdsMode` (`enum DTNAdsMode`: `LiveProduction = 0`, `TestAds = 1`, `BypassAllAds = 2`) independently controls live/test/bypass Ads, UMP Consent, and `DTNInternetChecker`.
+  - Added live `Ads: [LIVE] [TEST] [OFF]` switcher row inside `<Prefix>TestLevelPickerView` and mandatory `<Prefix>ReleaseBuildGuard : IPreprocessBuildWithReport` to prevent accidental Release builds with QA/Test settings enabled.
+
 ## [1.2.1] - 2026-12-07
 
 Updates:

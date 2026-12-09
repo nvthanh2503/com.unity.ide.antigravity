@@ -18,10 +18,11 @@ Activate this skill whenever:
 Place monetization & telemetry components under `<Prefix>GameController` (or dedicated `DontDestroyOnLoad` bootstrap objects initialized from `<Prefix>LoadingView`):
 
 ```text
-[Prefix]GameController (or Bootstrap Persistent Root)
+[Prefix]GameController (Root Persistent Coordinator — owns [SerializeField] bool testMode = false for QA HUD: FPS + Cheat Level Picker ONLY, decoupled from Ads)
  ├── [Prefix]InAppManagement : DTNInAppManagement (SKU lookup, GetPrice, InApp purchase flow via Resources/IapSettings.asset)
- ├── DTNAdAssignment / [Prefix]AdManagement (Gley + AdMob Banner, Interstitial, Rewarded, AppOpen + RemoveAds binding)
- │        ├── DTNInternetChecker (Smart connectivity check + Localized No-Internet Popup)
+ ├── DTNAdAssignment / [Prefix]AdManagement (Gley + AdMob Banner, Interstitial, Rewarded, AppOpen + RemoveAds binding; owns [SerializeField] DTNAdsMode adsMode = LiveProduction [LiveProduction / TestAds / BypassAllAds]!)
+ │        ├── [Prefix]UmpConsentManager (MANDATORY: Google UMP v2 EEA/UK GDPR gate BEFORE Gley/AdMob init + Privacy Options + Firebase Consent Mode v2; reads AdManagement.AdsMode)
+ │        ├── DTNInternetChecker (Smart connectivity check + Localized No-Internet Popup; skips auto-popup when AdsMode == BypassAllAds)
  │        └── LoadingAds Indicator (0.25s pre-interstitial notice overlay)
  └── Firebase & Tracking Suite
           ├── DTNFirebaseInit (Async Dependency Check -> Analytics -> Isolated Crashlytics -> Remote Config)
@@ -53,7 +54,21 @@ Follow the non-blocking, fault-tolerant boot sequence from `TAPLoadingView`:
 
 ---
 
-## 4. Mandatory Ads Rules & AdMob Policy Safeguards (`DTNAdAssignment`)
+## 4. Mandatory Google UMP Consent (EEA/UK GDPR), Ads Rules & AdMob Policy Safeguards
+
+0. **Mandatory Google UMP v2 Consent Gate (`[Prefix]UmpConsentManager : DTNMono`) — ALWAYS Scaffold When Initializing DTN/Ads:**
+   - **Strict Execution Order:** `[Prefix]UmpConsentManager.GatherConsent(...)` **MUST execute BEFORE `Gley.MobileAds.API.Initialize(...)`** on every app launch (skipped cleanly ONLY when `[Prefix]AdManagement.Instance.AdsMode == DTNAdsMode.BypassAllAds`).
+   - **Official Google UMP v2 Flow (Compile-Safe `#if GOOGLE_MOBILE_ADS || GLEY_ADMOB`):**
+     1. Run `ConsentInformation.Update(request, onUpdated)` on every launch (with `TagForUnderAgeOfConsent`, optional `ConsentDebugSettings` for EEA testing via `DebugGeography.EEA` + `TestDeviceHashedIds` enabled automatically when `AdsMode == DTNAdsMode.TestAds`, and `showUmpMockFormInEditor = false` default so Unity Editor Play Mode isn't blocked by mock forms).
+     2. Immediately invoke `ConsentForm.LoadAndShowConsentFormIfRequired(onDismissed)` — suppresses App Open Ads via `NotifyExternalOverlayOpened/Closed("ump_consent")`.
+     3. **Main-Thread Marshaling & Watchdog:** Queue all native UMP callbacks back to Unity's Main Thread (`Update()` queue) and guard with an `8s` realtime timeout coroutine so offline/slow networks **never hang boot**.
+     4. Only call `Gley.MobileAds.API.Initialize(...)` when `ConsentInformation.CanRequestAds()` is `true` (since `ConsentStatus` is now `Obtained` or `NotRequired`, Gley's `GDPRConsentWasSet()` returns `true` and **never double-pops** its legacy UMP dialog!).
+     5. **Mandatory Privacy Options Button in `[Prefix]SettingView`:** Expose `IsPrivacyOptionsRequired` (`ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required`) and `ShowPrivacyOptionsForm(...)`. In `[Prefix]SettingView`, automatically **show** a localized `Privacy Settings` button ONLY when `IsPrivacyOptionsRequired == true` and **hide** it outside EEA/UK. Re-trigger Ad init via `OnConsentUpdated` if the user later enables consent in Settings.
+     6. **Firebase Consent Mode v2 Sync (`#if FIREBASE_INSTALLED`):** Use explicit aliases (`using UmpConsentStatus = GoogleMobileAds.Ump.Api.ConsentStatus; using FirebaseConsentStatus = Firebase.Analytics.ConsentStatus;`) to avoid `CS0104`, read `IABTCF_PurposeConsents` (Purposes `1` → `AdStorage`/`AnalyticsStorage`, `1+3+4` → `AdPersonalization`, `1+7` → `AdUserData`; non-EEA `NotRequired` defaults all 4 to `Granted`), and call `FirebaseAnalytics.SetConsent(...)`.
+   - **Decoupled 2-Variable Control (`GameController.TestMode` + `AdManagement.AdsMode`) & Release Build Guard:**
+     - `[Prefix]GameController` owns `[SerializeField] private bool testMode = false;` (`TestMode`, `SetTestMode(bool)`, `OnTestModeChanged`, live `OnValidate()`, Editor Menu `<Game>/QA/Test Mode (FPS & Level Picker)`) strictly for showing/hiding the QA HUD (`[Prefix]TestHudOverlay` + `[Prefix]TestLevelPickerView`) — **never force-disables Ads**, allowing QA to jump to Level 11+ while testing real/test Ads.
+     - `[Prefix]AdManagement` owns `[SerializeField] private DTNAdsMode adsMode = DTNAdsMode.LiveProduction;` (`LiveProduction = 0`, `TestAds = 1`, `BypassAllAds = 2`), exposing `AdsMode`, `SetAdsMode(DTNAdsMode)`, `OnAdsModeChanged`, live `OnValidate()`, and Editor Menus `<Game>/Ads Mode/{Live Production, Test Ads, Bypass All Ads}`. `[Prefix]TestLevelPickerView` includes a live **`Ads: [LIVE] [TEST] [OFF]`** switcher row calling `AdManagement.SetAdsMode(...)`.
+     - Ship an Editor **`[Prefix]ReleaseBuildGuard : IPreprocessBuildWithReport`** that detects `TestMode == true` or `AdsMode != DTNAdsMode.LiveProduction` during non-Development Release builds and prompts a 1-click reset to Release defaults (`TestMode = false`, `AdsMode = LiveProduction`) to prevent accidentally shipping QA/Test configs to stores.
 
 1. **6 Safety Gates Before Showing Interstitial (`ShowLoadingInterstitialAds(string where, Action onComplete)`):**
    - Check all 6 conditions:
