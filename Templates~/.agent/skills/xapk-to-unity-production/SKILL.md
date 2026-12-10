@@ -15,11 +15,11 @@ description: >-
 When activated, execute the complete **7-Stage Clean-Room XAPK/APK -> Unity URP + DTN Framework V2 Production Pipeline** without cutting corners, placeholders, screenshot crops, or God-Classes.
 
 Always load and enforce alongside this skill:
-- `C:\Users\ADMIN\.gemini\config\rules\unity-csharp.md`
-- `C:\Users\ADMIN\.gemini\config\rules\UNITY_DTN_AND_PERFORMANCE_RULES.md`
-- `C:\Users\ADMIN\.gemini\config\rules\STUDIO_GOVERNANCE_RULES.md`
-- `C:\Users\ADMIN\.gemini\config\skills\unity-dtn-framework-and-performance\SKILL.md`
-- `C:\Users\ADMIN\.gemini\config\skills\unity-ads-iap-firebase-tracking\SKILL.md`
+- `C:\Users\ADMIN\.agents\rules\unity-csharp.md`
+- `C:\Users\ADMIN\.agents\rules\UNITY_DTN_AND_PERFORMANCE_RULES.md`
+- `C:\Users\ADMIN\.agents\rules\STUDIO_GOVERNANCE_RULES.md`
+- `C:\Users\ADMIN\.agents\skills\unity-dtn-framework-and-performance\SKILL.md`
+- `C:\Users\ADMIN\.agents\skills\unity-ads-iap-firebase-tracking\SKILL.md`
 
 ---
 
@@ -33,7 +33,7 @@ Always load and enforce alongside this skill:
    - Kể cả khi source gốc giải mã từ XAPK/APK viết bàn chơi trên UI Canvas, khi rebuild sang Unity **BẮT BUỘC tự động chuyển đổi toàn bộ Gameplay Board, Cọc/Ô lưới, Vật phẩm, Nhân vật, Chướng ngại vật, Đạn và VFX bàn chơi sang World-Space 2D/3D (`Transform` + `SpriteRenderer` / `MeshRenderer` + `Collider2D` / `Collider`, `sortingOrder <= 50`)** đặt làm con trực tiếp dưới `[Prefix]BoardManagement`, giữ nguyên tỷ lệ và vị trí hiển thị 1:1 trên Camera.
    - `RootCanvas` (`ScreenSpaceCamera`, `1080x1920`, `matchWidthOrHeight = 0.5f`, `sortingOrder >= 100`) **CHỈ** chứa thuần **HUD** (`[Prefix]InGameView`) và các **Popups/Menus** (`[Prefix]Window : DTNWindow`).
 3. **Chuẩn Kiến Trúc Cây `[Prefix]GameController`, `DTN` V2, Chống God-Class & Quy tắc P8:**
-   - **Auto-Provision `DTN`:** Bắt buộc copy nguyên bản `C:\Users\ADMIN\.gemini\config\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN` vào `<UnityProjectPath>/Assets/ThirdPartities/DTN` (**0 sửa đổi / 0 coupling ngược trong `DTN`**).
+   - **Auto-Provision `DTN`:** Bắt buộc copy nguyên bản `C:\Users\ADMIN\.agents\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN` vào `<UnityProjectPath>/Assets/ThirdPartities/DTN` (**0 sửa đổi / 0 coupling ngược trong `DTN`**).
    - **Cây Hierarchy & Tên Scene:** Root Singleton `[Prefix]GameController` có toàn bộ Sub-Managements là **Child GameObjects trực tiếp** (`transform.parent == GameController.transform`). Đặt tên Scene chuẩn **`<GameName>LoadingScene.unity` (Build Index 0)** và **`<GameName>GameScene.unity` (Build Index 1)** (cấm `SampleScene`, `Main`, `Game`, `Loading`).
    - **Anti-God-Class:** `1 Entity / Obstacle / Blocker / Booster = 1 file .cs riêng` đặt trong `Gameplay/{BoardEntities,PlayerUnits,Boosters}/`; khi Manager (`BoardManagement`, `PlayerManagement`) vượt ngưỡng `~500–600` dòng, bắt buộc tách thành **`partial class`** (`.Grid.cs`, `.View.cs`, `.Mechanics.cs`).
    - **Quy tắc P8 (`Zero Runtime Find*`):** Cấm gọi `FindAnyObjectByType`, `FindFirstObjectByType`, `FindObjectOfType`, `GameObject.Find` ở Runtime Gameplay, VFX, tra cứu View, hoặc property getter `Instance => FindAnyObjectByType<T>()`. Luôn cache `Instance = this;` trong `Awake()`, lấy Sub-Managements qua `GetComponentInChildren<T>(true)` trong `Awake()`, và truy xuất `DTNView` qua `[Prefix]Window.Instance` (`_subViews` cache) hoặc `C# event` / `DTNLiveData<T>`.
@@ -79,7 +79,7 @@ Always load and enforce alongside this skill:
 2. Đọc chính xác tọa độ/kích thước từ Prefab/Scene gốc trong bundle (`RectTransform`, `localPosition`, `localScale`, `STEP_W/STEP_H`) và lập bảng quy đổi sang **World-Space 2D/3D** cho toàn bộ Gameplay Board.
 
 ### Giai đoạn 4: Khởi Tạo Khung Dự Án Unity Chuẩn `DTN` V2 & Cây `[Prefix]GameController`
-1. Copy nguyên bản `Assets/ThirdPartities/DTN` từ `C:\Users\ADMIN\.gemini\config\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN`.
+1. Copy nguyên bản `Assets/ThirdPartities/DTN` từ `C:\Users\ADMIN\.agents\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN`.
 2. Tổ chức thư mục chuẩn dưới `Assets/_Game/Scripts/`:
    - `Core/`: `[Prefix]GameController`, `[Prefix]GameStateManagement`, `[Prefix]CameraManagement`, `[Prefix]DataConfig` (`DTNLiveData<T>`), `[Prefix]SoundManagement : DTNSoundManagement`, `[Prefix]HapticManagement`, `[Prefix]EffectManagement` (`DTNPoolingGameManager`), `[Prefix]UmpConsentManager`, `[Prefix]AdManagement` / `DTNAdAssignment`, `[Prefix]InAppManagement : DTNInAppManagement`, `[Prefix]TrackingManagement` (bọc `#if` compile-safe).
    - `Gameplay/`: `[Prefix]LevelManagement` (`LevelDataLoader`, `LevelProgressTracker`), `[Prefix]BoardManagement` (+ `.Grid.cs`, `.View.cs` partials), `[Prefix]PlayerManagement` (`InputHandler`, Container/Queue/Tray), `[Prefix]BoosterManagement`.

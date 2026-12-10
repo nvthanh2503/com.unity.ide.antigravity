@@ -1,5 +1,11 @@
 # Code Editor Package for Antigravity
 
+## [1.2.4] - 2026-12-10
+
+Updates:
+
+- Standardized canonical global Rules, Skills, and `Unity_DTN_Base` template path references from `C:\Users\ADMIN\.gemini\config\` to `C:\Users\ADMIN\.agents\` across bundled templates (`UNITY_DTN_AND_PERFORMANCE_RULES.md`, `new-unity-project`, `unity-dtn-framework-and-performance`, `xapk-to-unity-production`).
+
 ## [1.2.3] - 2026-12-09
 
 Updates:

@@ -13,7 +13,7 @@ A flow from an idea to a running, version-controlled Unity project. This skill o
 mode, defaults, ordering, background installs, handoffs.
 
 **Delegates to (read these for the actual commands — don't reinvent them):**
-- **`unity-dtn-framework-and-performance`** — **MANDATORY FIRST STEP ONCE PROJECT FOLDER EXISTS:** copy the canonical `DTN` framework from `C:\Users\ADMIN\.gemini\config\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN` into `<project-path>/Assets/ThirdPartities/DTN` and enforce `C:\Users\ADMIN\.gemini\config\rules\UNITY_DTN_AND_PERFORMANCE_RULES.md`.
+- **`unity-dtn-framework-and-performance`** — **MANDATORY FIRST STEP ONCE PROJECT FOLDER EXISTS:** copy the canonical `DTN` framework from `C:\Users\ADMIN\.agents\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN` into `<project-path>/Assets/ThirdPartities/DTN` and enforce `C:\Users\ADMIN\.agents\rules\UNITY_DTN_AND_PERFORMANCE_RULES.md`.
 - **`unity-cli`** — install, auth/license, Editor install, creation, source control, open. Its
   "Bootstrap a new project from scratch" workflow is the backbone here.
 - **`unity-package-management`** — packages with the Pipeline `package` commands (C# script fallback).

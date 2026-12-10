@@ -12,8 +12,8 @@ Activate this skill **automatically** whenever:
 3. Auditing or optimizing Unity rendering performance (`SetPass Calls`, `Draw Calls`, `SRP Batcher`, `TextMeshPro` submeshes, `SpriteAtlas`, `ScrollRect` masking, or 3D-vs-UI `sortingOrder` issues).
 
 Always read and enforce:
-- `C:\Users\ADMIN\.gemini\config\rules\UNITY_DTN_AND_PERFORMANCE_RULES.md`
-- `C:\Users\ADMIN\.gemini\config\templates\Unity_DTN_Base\README_DTN_ARCHITECTURE.md`
+- `C:\Users\ADMIN\.agents\rules\UNITY_DTN_AND_PERFORMANCE_RULES.md`
+- `C:\Users\ADMIN\.agents\templates\Unity_DTN_Base\README_DTN_ARCHITECTURE.md`
 
 ---
 
@@ -22,7 +22,7 @@ Always read and enforce:
 ### Step 1: Copy the Canonical `DTN` Base Folder
 Before creating any project scripts, check if `<UnityProjectPath>/Assets/ThirdPartities/DTN` exists. If not, copy it from the global canonical template:
 ```powershell
-rtk robocopy "C:\Users\ADMIN\.gemini\config\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN" "<UnityProjectPath>\Assets\ThirdPartities\DTN" /E /NFL /NDL /NJH /NJS
+rtk robocopy "C:\Users\ADMIN\.agents\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN" "<UnityProjectPath>\Assets\ThirdPartities\DTN" /E /NFL /NDL /NJH /NJS
 ```
 
 ### Step 2: Scaffold Project Classes by Inheriting from `DTN`

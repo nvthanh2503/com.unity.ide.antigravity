@@ -2,7 +2,7 @@
 
 > **Status:** Active (`always_on`)  
 > **Scope:** Mọi dự án Unity mới và hiện có trong toàn hệ thống Antigravity IDE.  
-> **Canonical DTN Base Path:** `C:\Users\ADMIN\.gemini\config\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN`
+> **Canonical DTN Base Path:** `C:\Users\ADMIN\.agents\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN`
 
 ---
 
@@ -10,7 +10,7 @@
 
 ### 1.1. Tự động Khởi tạo Thư mục Cơ bản `DTN` (`Auto-Provisioning`)
 - Khi bắt đầu bất kỳ dự án Unity mới nào hoặc khi kiểm tra dự án chưa có `Assets/ThirdPartities/DTN`, Agent **BẮT BUỘC** tự động copy nguyên bản thư mục chuẩn từ:
-  `C:\Users\ADMIN\.gemini\config\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN`
+  `C:\Users\ADMIN\.agents\templates\Unity_DTN_Base\Assets\ThirdPartities\DTN`
   vào:
   `<UnityProjectPath>/Assets/ThirdPartities/DTN`
 - **CẤM TUYỆT ĐỐI** tự viết lại từ đầu các hệ thống Window/View Stack, Button Press Tween, LiveData PlayerPrefs, Object Pool, hay Format Số/Ngày tháng khi đã có sẵn trong `DTN`.

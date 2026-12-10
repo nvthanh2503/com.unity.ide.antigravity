@@ -2,13 +2,13 @@
   "name": "com.unity.ide.antigravity",
   "displayName": "Antigravity Editor",
   "description": "Antigravity editor integration for supporting Antigravity as code editor for unity. Adds support for generating csproj files for intellisense purposes, auto discovery of installations, etc.",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "unity": "2019.4",
   "unityRelease": "25f1",
   "dependencies": {
     "com.unity.test-framework": "1.1.9"
   },
   "_upm": {
-    "changelog": "Updates:\n\n- Added mandatory UPPERCASE UI Title rule across Rules & Skills (uppercase source strings + TMP FontStyles.UpperCase on all Popup, Header, Banner, Ribbon, Screen, and Section Titles for 14-language DTNLocalization compatibility)."
+    "changelog": "Updates:\n\n- Standardized canonical global Rules, Skills, and Unity_DTN_Base template path references from ~/.gemini/config/ to ~/.agents/ across all bundled Unity rules and skills."
   }
 }
