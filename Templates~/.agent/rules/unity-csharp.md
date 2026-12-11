@@ -254,12 +254,12 @@ namespace RS.Core
      - Public Properties: `PascalCase` (`public int ItemCount => m_Count;`).
      - Methods: `PascalCase` (`public void StartGame()`).
      - Constants: `c_ConstantName` hoặc `UPPER_SNAKE_CASE`.
-3. **Bắt Buộc Sử Dụng `TextMeshPro` Cho 100% Text Trong Game (`Always Use TextMeshPro` + Auto Size `36–72` & Khung `80%`):**
+3. **Bắt Buộc Sử Dụng `TextMeshPro` Cho 100% Text Trong Game (`Always Use TextMeshPro` + Auto Size `24–72` & Khung `80%`):**
    - **UI Canvas (`HUD`, `Popups`, `Buttons`, `Labels`):** **BẮT BUỘC** dùng **`TextMeshProUGUI`** (`TMPro.TextMeshProUGUI`).
    - **World-Space 2D/3D (trên vật phẩm, khối hộp, cọc, floating text):** **BẮT BUỘC** dùng **`TextMeshPro`** (`TMPro.TextMeshPro` / `TMP_Text`, `sortingOrder <= 50`).
    - **CẤM TUYỆT ĐỐI** sử dụng Unity Legacy `UnityEngine.UI.Text` hoặc Legacy 3D `TextMesh` khi tạo mới Prefab, Scene hoặc viết C# script.
-   - **Chuẩn Auto Size `36–72`, Khung `80%` Trên Button / BG & Tiêu Đề Viết IN HOA (`UPPERCASE`):**
-     - Mọi `TextMeshProUGUI` trên UI **BẮT BUỘC** bật Auto Size trong khoảng **`36` đến `72`**: `enableAutoSizing = true`, `fontSizeMin = 36f`, `fontSizeMax = 72f` (chống tràn chữ đa ngôn ngữ và đảm bảo dễ đọc trên màn mobile `1080×1920`).
+   - **Chuẩn Auto Size `24–72`, Khung `80%` Trên Button / BG & Tiêu Đề Viết IN HOA (`UPPERCASE`):**
+     - Mọi `TextMeshProUGUI` trên UI **BẮT BUỘC** bật Auto Size trong khoảng **`24` đến `72`**: `enableAutoSizing = true`, `fontSizeMin = 24f`, `fontSizeMax = 72f` (chống tràn chữ đa ngôn ngữ và đảm bảo dễ đọc trên màn mobile `1080×1920`).
      - Mọi `TextMeshProUGUI` đặt bên trong **Button** (`Face` / nút bấm) hoặc nằm trên khung **BG / Banner / Pill / Badge** **BẮT BUỘC** có khung `RectTransform` chiếm đúng **`80%` Width × `80%` Height** của vật chứa cha (căn giữa, chừa đều `10%` padding 4 cạnh: `anchorMin = new Vector2(0.10f, 0.10f)`, `anchorMax = new Vector2(0.90f, 0.90f)`, `offsetMin = offsetMax = Vector2.zero`).
      - **Mọi tiêu đề (`Title` của Popup, Screen Header, Banner, Ribbon, Section Title)** **BẮT BUỘC viết chữ IN HOA (`UPPERCASE`)** — vừa dùng chuỗi in hoa (VD: `SETTINGS`, `SHOP`, `VICTORY`, `REVIVE`, `DAILY REWARD`) vừa bật `fontStyle |= FontStyles.UpperCase` trên `TextMeshProUGUI` để tự động giữ chữ in hoa kể cả khi đổi ngôn ngữ (`DTNLocalization`).
 4. **Bảo Mật & Mã Hóa Level JSON + Spine 2D Vault (`unity-asset-encryption` — CHỈ LÀM KHI NGƯỜI DÙNG YÊU CẦU):**

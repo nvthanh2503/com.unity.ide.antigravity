@@ -171,13 +171,13 @@ Mọi tác vụ xây dựng UI, Gameplay 3D/2D và tối ưu hiệu năng (`SetP
   - **Platform Settings (`Default`, `Android`, `iPhone`):** `maxTextureSize = 2048`, **`textureCompression = CompressedHQ`**, **`compressionQuality = 100`**, `crunchedCompression = false`, Android/iOS format = **`TextureImporterFormat.ASTC_4x4`** (tuyệt đối không nén atlas UI/Gameplay bằng `ASTC_6x6` Quality 50 gây răng cưa).
 - Giải pháp này giúp giảm mạnh `SetPass Calls` về chỉ còn 1–2 pass mà **không cần thay đổi Hierarchy của bất kỳ Prefab nào**, đồng thời giúp mọi sprite thu nhỏ đều mịn sắc nét trên mobile.
 
-### Quy tắc P4 — Bắt Buộc Dùng `TextMeshPro` (Auto Size `36–72`, Khung `80%` Trong Button/BG) & Chống Phân Mảnh Trang Font (`Single-Page ASCII Pre-Population`)
+### Quy tắc P4 — Bắt Buộc Dùng `TextMeshPro` (Auto Size `24–72`, Khung `80%` Trong Button/BG) & Chống Phân Mảnh Trang Font (`Single-Page ASCII Pre-Population`)
 - **Bắt buộc sử dụng `TextMeshPro` cho toàn bộ Text trong game (UI & World-Space):**
   - **100% Text trên UI Canvas (`HUD`, `Popups`, `Buttons`, `Labels`)** **BẮT BUỘC** dùng **`TextMeshProUGUI`** (`TMPro.TextMeshProUGUI`).
   - **100% Text trong World-Space 2D/3D (khối hộp, cọc, nhãn vật phẩm, floating text)** **BẮT BUỘC** dùng **`TextMeshPro`** (`TMPro.TextMeshPro` / `TMP_Text`, `sortingOrder <= 50`).
   - **CẤM TUYỆT ĐỐI** sử dụng Unity Legacy `UnityEngine.UI.Text` hoặc Legacy 3D `TextMesh` trong mọi Prefab, Scene, Editor Builder hoặc script C#.
-- **Chuẩn Auto Size (`36–72`), Tỷ Lệ Khung `RectTransform` (`80%` Width × `80%` Height) Trên Button / BG & Tiêu Đề Viết IN HOA (`UPPERCASE`):**
-  - Mọi `TextMeshProUGUI` trên UI **BẮT BUỘC** bật chế độ Auto Size trong khoảng **`36` đến `72`** (`enableAutoSizing = true`, `fontSizeMin = 36f`, `fontSizeMax = 72f`) để chữ luôn cân đối, không bị tràn khung khi dịch đa ngôn ngữ (14 thứ tiếng `DTNLocalization`).
+- **Chuẩn Auto Size (`24–72`), Tỷ Lệ Khung `RectTransform` (`80%` Width × `80%` Height) Trên Button / BG & Tiêu Đề Viết IN HOA (`UPPERCASE`):**
+  - Mọi `TextMeshProUGUI` trên UI **BẮT BUỘC** bật chế độ Auto Size trong khoảng **`24` đến `72`** (`enableAutoSizing = true`, `fontSizeMin = 24f`, `fontSizeMax = 72f`) để chữ luôn cân đối, không bị tràn khung khi dịch đa ngôn ngữ (14 thứ tiếng `DTNLocalization`).
   - Mọi `TextMeshProUGUI` nằm bên trong **Button** (`Face` / Button Root) hoặc trên **BG / Banner / Pill / Badge** **BẮT BUỘC** có kích thước `Width = 80%` và `Height = 80%` so với vật chứa cha (`anchorMin = new Vector2(0.10f, 0.10f)`, `anchorMax = new Vector2(0.90f, 0.90f)`, `offsetMin = Vector2.zero`, `offsetMax = Vector2.zero`, `pivot = (0.5f, 0.5f)`), giúp chừa lề an toàn `10%` đều 4 phía và tự động co giãn chuẩn theo 9-slice.
   - **Mọi tiêu đề UI (`Title` của Popup, Screen Header, Banner, Ribbon, Section Title)** **BẮT BUỘC hiển thị chữ IN HOA (`UPPERCASE`)**: đặt chuỗi gốc in hoa (VD: `SETTINGS`, `SHOP`, `VICTORY`, `REVIVE`, `DAILY REWARD`) và bật **`fontStyle |= FontStyles.UpperCase`** trên `TextMeshProUGUI` để tự động đồng bộ in hoa trên toàn bộ 14 ngôn ngữ (`DTNLocalization`).
 - **Nguyên nhân gốc rễ gây nổ `SetPass Calls` ở UI & 3D Text:**

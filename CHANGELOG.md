@@ -1,5 +1,11 @@
 # Code Editor Package for Antigravity
 
+## [1.2.5] - 2026-12-11
+
+Updates:
+
+- Updated mandatory UI `TextMeshProUGUI` Auto Size range from `36–72` to **`24–72`** (`enableAutoSizing = true`, `fontSizeMin = 24f`, `fontSizeMax = 72f`) across bundled Rules & Skills (`unity-csharp.md`, `UNITY_DTN_AND_PERFORMANCE_RULES.md`, `unity-developer`, `unity-dtn-framework-and-performance`, `xapk-to-unity-production`).
+
 ## [1.2.4] - 2026-12-10
 
 Updates:

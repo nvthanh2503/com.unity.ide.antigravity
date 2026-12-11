@@ -68,9 +68,9 @@ Never modify files inside `Assets/ThirdPartities/DTN` with project-specific name
 3. **`DTNLiveData<T>` Safe Binding & Unbinding:**
    - **NEVER** pass an inline anonymous lambda to both `Binding` and `UnBinding` (`liveData.UnBinding(x => UpdateUI())` will NOT unbind the original lambda!).
    - **ALWAYS** bind a named method (`liveData.Binding(OnCoinsChanged); this.destroyEvent += () => liveData.UnBinding(OnCoinsChanged);`).
-4. **Tilted Canvas, Relative Scale & Mandatory `TextMeshPro` Safety (`Auto Size 36–72`, `80%` Button/BG Bounds, UPPERCASE Titles):**
+4. **Tilted Canvas, Relative Scale & Mandatory `TextMeshPro` Safety (`Auto Size 24–72`, `80%` Button/BG Bounds, UPPERCASE Titles):**
    - Always use `TextMeshPro` (`TextMeshProUGUI` for UI Canvas, `TextMeshPro` for World-Space 2D/3D) for 100% of in-game text — **NEVER** use legacy `UnityEngine.UI.Text` or `TextMesh`.
-   - Always configure UI `TextMeshProUGUI` with **Auto Size `36–72`** (`enableAutoSizing = true`, `fontSizeMin = 36f`, `fontSizeMax = 72f`), size text inside any **Button** or **BG/Banner/Badge** to **`80%` Width × `80%` Height** of its parent (`anchorMin = new Vector2(0.10f, 0.10f)`, `anchorMax = new Vector2(0.90f, 0.90f)`, `offsetMin = Vector2.zero`, `offsetMax = Vector2.zero`), and render **ALL UI Titles** (Popup/Header/Banner/Screen/Section Titles) in **UPPERCASE** (uppercase source string + `fontStyle |= FontStyles.UpperCase` so localization stays uppercase).
+   - Always configure UI `TextMeshProUGUI` with **Auto Size `24–72`** (`enableAutoSizing = true`, `fontSizeMin = 24f`, `fontSizeMax = 72f`), size text inside any **Button** or **BG/Banner/Badge** to **`80%` Width × `80%` Height** of its parent (`anchorMin = new Vector2(0.10f, 0.10f)`, `anchorMax = new Vector2(0.90f, 0.90f)`, `offsetMin = Vector2.zero`, `offsetMax = Vector2.zero`), and render **ALL UI Titles** (Popup/Header/Banner/Screen/Section Titles) in **UPPERCASE** (uppercase source string + `fontStyle |= FontStyles.UpperCase` so localization stays uppercase).
    - Always use `DOLocalRotate` (never world `DORotate`) on UI elements inside `ScreenSpaceCamera` canvases.
    - Always cache and multiply `baseScale` (`defaultScale * factor`) instead of hardcoding `Vector3.one`.
 5. **`ViewInfoSystem.asset` Auto-Sync (`DTNViewInfoAutoSync` — `AssetPostprocessor` + Manual Menu — Zero Scene/Prefab Mutation):**

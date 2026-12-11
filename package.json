@@ -2,13 +2,13 @@
   "name": "com.unity.ide.antigravity",
   "displayName": "Antigravity Editor",
   "description": "Antigravity editor integration for supporting Antigravity as code editor for unity. Adds support for generating csproj files for intellisense purposes, auto discovery of installations, etc.",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "unity": "2019.4",
   "unityRelease": "25f1",
   "dependencies": {
     "com.unity.test-framework": "1.1.9"
   },
   "_upm": {
-    "changelog": "Updates:\n\n- Standardized canonical global Rules, Skills, and Unity_DTN_Base template path references from ~/.gemini/config/ to ~/.agents/ across all bundled Unity rules and skills."
+    "changelog": "Updates:\n\n- Updated mandatory UI TextMeshProUGUI Auto Size range from 36-72 to 24-72 (fontSizeMin = 24f, fontSizeMax = 72f) across Rules and Skills."
   }
 }
